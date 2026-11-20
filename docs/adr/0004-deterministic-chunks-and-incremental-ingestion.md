@@ -32,7 +32,7 @@ Three mechanisms, each doing one job:
 
 3. **Ingest-run stale sweep.** Every chunk the run touches is stamped with the
    current `ingestRunId`. After upserting, `deleteMany({ingestRunId: {$ne:
-   runId}})`. Anything not produced by this run is no longer in the source file
+runId}})`. Anything not produced by this run is no longer in the source file
    and is removed.
 
 Plus a whole-file short-circuit: if `sha256(file)` matches the last succeeded
@@ -44,12 +44,12 @@ and mixing them corrupts retrieval silently.
 
 ## Alternatives considered
 
-| Option                              | Why rejected                                                                                                   |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Drop and rebuild the collection      | Correct and trivial, but re-embeds everything on every push and leaves a window with zero knowledge. At 150 chunks the cost is survivable; the empty window is not. |
-| Random `_id` per chunk, delete-by-source before insert | No idempotency: re-running mid-failure duplicates content. Also makes a citation URL unstable across ingests. |
-| Hash the whole file only, rebuild on change | Still re-embeds everything whenever any field changes. The per-chunk hash is barely more code and is the entire saving. |
-| Mongo change streams / a watcher     | Solves a problem we do not have. The source is a file in git, and the trigger is a push.                        |
+| Option                                                 | Why rejected                                                                                                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drop and rebuild the collection                        | Correct and trivial, but re-embeds everything on every push and leaves a window with zero knowledge. At 150 chunks the cost is survivable; the empty window is not. |
+| Random `_id` per chunk, delete-by-source before insert | No idempotency: re-running mid-failure duplicates content. Also makes a citation URL unstable across ingests.                                                       |
+| Hash the whole file only, rebuild on change            | Still re-embeds everything whenever any field changes. The per-chunk hash is barely more code and is the entire saving.                                             |
+| Mongo change streams / a watcher                       | Solves a problem we do not have. The source is a file in git, and the trigger is a push.                                                                            |
 
 ## Consequences
 
@@ -65,7 +65,7 @@ and mixing them corrupts retrieval silently.
   and any citation link pointing at the old id breaks. Documented on the `slug`
   definition in the schema; the content validator enforces uniqueness but
   cannot detect a rename.
-- Negative: `contentHash` is computed over the *final prefixed* `text`, so
+- Negative: `contentHash` is computed over the _final prefixed_ `text`, so
   changing a header template invalidates every chunk in that section. Correct
   behaviour — the embedded text really did change — but it makes template edits
   expensive, so get the templates right early.

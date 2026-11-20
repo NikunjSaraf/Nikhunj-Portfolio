@@ -85,7 +85,12 @@ try {
       'experience',
       0,
       'Experience — Senior Backend Engineer at Northwind Labs. Built async retrieval over MongoDB Atlas Vector Search with FastAPI.',
-      { subtitle: '2024-03 – present', skills: ['python', 'fastapi', 'mongodb'], dateStart: '2024-03', dateEnd: null },
+      {
+        subtitle: '2024-03 – present',
+        skills: ['python', 'fastapi', 'mongodb'],
+        dateStart: '2024-03',
+        dateEnd: null,
+      },
     ),
     chunk(
       'project.ai-portfolio#0',
@@ -94,45 +99,63 @@ try {
       'Project — AI Portfolio. A React and Three.js frontend with a NestJS gateway and a Python RAG service running on Kubernetes.',
       { skills: ['react', 'typescript'], tags: ['showcase'] },
     ),
-    chunk(
-      'faq.what-are-you-looking-for#0',
-      'faq',
-      2,
-      'Q: What kind of role are you looking for?',
-      { isCurated: true, curatedAnswer: 'Backend or AI-platform work where I own a system end to end.', tags: ['hiring'] },
-    ),
+    chunk('faq.what-are-you-looking-for#0', 'faq', 2, 'Q: What kind of role are you looking for?', {
+      isCurated: true,
+      curatedAnswer: 'Backend or AI-platform work where I own a system end to end.',
+      tags: ['hiring'],
+    }),
   ]);
   ok('insert 3 valid chunks');
 } catch (e) {
   bad('insert 3 valid chunks', e.message);
 }
 
-expectThrows('reject embedding of wrong dimension', function () {
-  const c = chunk('experience.bad-dim#0', 'experience', 0, 'too short a vector');
-  c.embedding = c.embedding.slice(0, DIM - 1);
-  db.chunks.insertOne(c);
-}, 'validation');
+expectThrows(
+  'reject embedding of wrong dimension',
+  function () {
+    const c = chunk('experience.bad-dim#0', 'experience', 0, 'too short a vector');
+    c.embedding = c.embedding.slice(0, DIM - 1);
+    db.chunks.insertOne(c);
+  },
+  'validation',
+);
 
-expectThrows('reject unknown section value', function () {
-  const c = chunk('experience.bad-section#0', 'hobbies', 0, 'not a real section');
-  db.chunks.insertOne(c);
-}, 'validation');
+expectThrows(
+  'reject unknown section value',
+  function () {
+    const c = chunk('experience.bad-section#0', 'hobbies', 0, 'not a real section');
+    db.chunks.insertOne(c);
+  },
+  'validation',
+);
 
-expectThrows('reject undeclared top-level field', function () {
-  const c = chunk('experience.extra-field#0', 'experience', 0, 'has a stray field');
-  c.notInTheSchema = true;
-  db.chunks.insertOne(c);
-}, 'validation');
+expectThrows(
+  'reject undeclared top-level field',
+  function () {
+    const c = chunk('experience.extra-field#0', 'experience', 0, 'has a stray field');
+    c.notInTheSchema = true;
+    db.chunks.insertOne(c);
+  },
+  'validation',
+);
 
-expectThrows('reject missing contentHash', function () {
-  const c = chunk('experience.no-hash#0', 'experience', 0, 'no hash');
-  delete c.contentHash;
-  db.chunks.insertOne(c);
-}, 'validation');
+expectThrows(
+  'reject missing contentHash',
+  function () {
+    const c = chunk('experience.no-hash#0', 'experience', 0, 'no hash');
+    delete c.contentHash;
+    db.chunks.insertOne(c);
+  },
+  'validation',
+);
 
-expectThrows('reject duplicate chunkId (unique index)', function () {
-  db.chunks.insertOne(chunk('experience.northwind#0', 'experience', 0, 'duplicate id'));
-}, 'duplicate key');
+expectThrows(
+  'reject duplicate chunkId (unique index)',
+  function () {
+    db.chunks.insertOne(chunk('experience.northwind#0', 'experience', 0, 'duplicate id'));
+  },
+  'duplicate key',
+);
 
 // ---------------------------------------------------------------------------
 print('\nvalidators: conversations');
@@ -168,29 +191,37 @@ try {
   bad('insert valid conversation with embedded turns', e.message);
 }
 
-expectThrows('reject unknown answer tier', function () {
-  db.conversations.insertOne({
-    sessionId: 'smoke-session-bad-tier',
-    startedAt: now,
-    lastMessageAt: now,
-    expiresAt: now,
-    turns: [{ role: 'assistant', text: 'x', at: now, tier: 'magic' }],
-    turnCount: NumberInt(1),
-  });
-}, 'validation');
+expectThrows(
+  'reject unknown answer tier',
+  function () {
+    db.conversations.insertOne({
+      sessionId: 'smoke-session-bad-tier',
+      startedAt: now,
+      lastMessageAt: now,
+      expiresAt: now,
+      turns: [{ role: 'assistant', text: 'x', at: now, tier: 'magic' }],
+      turnCount: NumberInt(1),
+    });
+  },
+  'validation',
+);
 
-expectThrows('reject more than 50 turns (unbounded growth guard)', function () {
-  const turns = [];
-  for (let i = 0; i < 51; i++) turns.push({ role: 'user', text: 't' + i, at: now });
-  db.conversations.insertOne({
-    sessionId: 'smoke-session-too-long',
-    startedAt: now,
-    lastMessageAt: now,
-    expiresAt: now,
-    turns: turns,
-    turnCount: NumberInt(51),
-  });
-}, 'validation');
+expectThrows(
+  'reject more than 50 turns (unbounded growth guard)',
+  function () {
+    const turns = [];
+    for (let i = 0; i < 51; i++) turns.push({ role: 'user', text: 't' + i, at: now });
+    db.conversations.insertOne({
+      sessionId: 'smoke-session-too-long',
+      startedAt: now,
+      lastMessageAt: now,
+      expiresAt: now,
+      turns: turns,
+      turnCount: NumberInt(51),
+    });
+  },
+  'validation',
+);
 
 const ttl = db.conversations.getIndexes().filter((i) => 'expireAfterSeconds' in i);
 if (ttl.length === 1 && ttl[0].expireAfterSeconds === 0 && ttl[0].key.expiresAt === 1) {
@@ -202,16 +233,32 @@ if (ttl.length === 1 && ttl[0].expireAfterSeconds === 0 && ttl[0].key.expiresAt 
 // ---------------------------------------------------------------------------
 print('\nstale sweep (ADR-0004 step 7)');
 // ---------------------------------------------------------------------------
-db.chunks.insertOne(chunk('experience.departed-role#0', 'experience', 3, 'A role that was later removed from the resume.'));
+db.chunks.insertOne(
+  chunk(
+    'experience.departed-role#0',
+    'experience',
+    3,
+    'A role that was later removed from the resume.',
+  ),
+);
 const before = db.chunks.countDocuments({ ingestRunId: { $in: [RUN, 'smoke-run-2'] } });
-db.chunks.updateMany({ chunkId: { $ne: 'experience.departed-role#0' }, ingestRunId: RUN }, { $set: { ingestRunId: 'smoke-run-2' } });
-const swept = db.chunks.deleteMany({ ingestRunId: { $ne: 'smoke-run-2' }, chunkId: /^(experience|project|faq)\./ });
+db.chunks.updateMany(
+  { chunkId: { $ne: 'experience.departed-role#0' }, ingestRunId: RUN },
+  { $set: { ingestRunId: 'smoke-run-2' } },
+);
+const swept = db.chunks.deleteMany({
+  ingestRunId: { $ne: 'smoke-run-2' },
+  chunkId: /^(experience|project|faq)\./,
+});
 const after = db.chunks.countDocuments({ ingestRunId: 'smoke-run-2' });
 
 if (swept.deletedCount === 1 && after === before - 1) {
   ok('stale sweep removes exactly the chunk not touched by the current run');
 } else {
-  bad('stale sweep removes exactly the chunk not touched by the current run', `deleted=${swept.deletedCount} before=${before} after=${after}`);
+  bad(
+    'stale sweep removes exactly the chunk not touched by the current run',
+    `deleted=${swept.deletedCount} before=${before} after=${after}`,
+  );
 }
 
 // ---------------------------------------------------------------------------

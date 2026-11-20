@@ -41,12 +41,12 @@ not a licence to write undocumented documents.
 
 ## Alternatives considered
 
-| Option                            | Why rejected                                                                                                                                 |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Qdrant / Weaviate + Mongo          | A second stateful service, its own memory budget, backups and failure modes — to index under a megabyte of vectors. Cost with no matching benefit at this scale. |
-| PostgreSQL + pgvector              | A genuinely strong single-store option, and arguably better hybrid search via `tsvector`. Rejected because Mongo was an explicit project requirement and the resume content model is naturally nested, with optional fields that would become a pile of nullable columns or JSONB anyway. |
-| Plain `mongo` image + brute-force cosine in Python | Works at 150 chunks and needs no search engine at all — but the local and deployed query paths would then differ, which is the one thing you cannot afford in a retrieval system. The code must be written against the engine it will run against. |
-| FAISS file + Mongo for the rest    | No server, very fast. But the index becomes a build artifact that must be shipped and kept in sync with the database, and ingestion can no longer be a stateless one-shot container. |
+| Option                                             | Why rejected                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Qdrant / Weaviate + Mongo                          | A second stateful service, its own memory budget, backups and failure modes — to index under a megabyte of vectors. Cost with no matching benefit at this scale.                                                                                                                          |
+| PostgreSQL + pgvector                              | A genuinely strong single-store option, and arguably better hybrid search via `tsvector`. Rejected because Mongo was an explicit project requirement and the resume content model is naturally nested, with optional fields that would become a pile of nullable columns or JSONB anyway. |
+| Plain `mongo` image + brute-force cosine in Python | Works at 150 chunks and needs no search engine at all — but the local and deployed query paths would then differ, which is the one thing you cannot afford in a retrieval system. The code must be written against the engine it will run against.                                        |
+| FAISS file + Mongo for the rest                    | No server, very fast. But the index becomes a build artifact that must be shipped and kept in sync with the database, and ingestion can no longer be a stateless one-shot container.                                                                                                      |
 
 ## Consequences
 

@@ -112,7 +112,13 @@ services:
       qdrant:
         condition: service_healthy
     healthcheck:
-      test: ['CMD', 'python', '-c', "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"]
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)",
+        ]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -128,7 +134,8 @@ services:
       dockerfile: apps/ai-service/Dockerfile
       target: runtime
     profiles: [tools]
-    command: ['uv', 'run', 'python', '-m', 'portfolio_ai.ingest', '--source', '/app/data/resume.json']
+    command:
+      ['uv', 'run', 'python', '-m', 'portfolio_ai.ingest', '--source', '/app/data/resume.json']
     environment:
       APP_ENV: ${APP_ENV}
       LOG_LEVEL: ${LOG_LEVEL}
@@ -175,7 +182,13 @@ services:
       ai-service:
         condition: service_healthy
     healthcheck:
-      test: ['CMD', 'node', '-e', "fetch('http://localhost:'+(process.env.GATEWAY_PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:'+(process.env.GATEWAY_PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 15s
       timeout: 5s
       retries: 5

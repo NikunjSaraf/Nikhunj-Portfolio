@@ -45,7 +45,13 @@
         "Introduced a circuit breaker and retrieval-only fallback, taking user-visible generation errors from ~0.4% of requests to zero."
       ],
       "skills": ["python", "fastapi", "mongodb", "vector-search", "docker"],
-      "links": [{ "label": "Engineering blog post", "url": "https://example.com/blog/retrieval", "kind": "article" }]
+      "links": [
+        {
+          "label": "Engineering blog post",
+          "url": "https://example.com/blog/retrieval",
+          "kind": "article"
+        }
+      ]
     },
     {
       "id": "acme-data-backend",
@@ -88,20 +94,92 @@
         { "label": "Source", "url": "https://github.com/example/portfolio", "kind": "repo" },
         { "label": "Live", "url": "https://example.dev", "kind": "live" }
       ],
-      "media": [{ "src": "/media/portfolio-hero.webp", "alt": "Portfolio landing page with 3D hero", "kind": "image" }]
+      "media": [
+        {
+          "src": "/media/portfolio-hero.webp",
+          "alt": "Portfolio landing page with 3D hero",
+          "kind": "image"
+        }
+      ]
     }
   ],
 
   "skills": [
-    { "id": "python", "name": "Python", "category": "language", "level": "expert", "yearsOfExperience": 5, "context": "Primary language for four years of backend and AI work. Comfortable with asyncio, and I reach for it by default for anything retrieval- or data-shaped.", "featured": true },
-    { "id": "typescript", "name": "TypeScript", "category": "language", "level": "proficient", "yearsOfExperience": 3, "context": "Used for API gateways and React frontends. I lean on strict mode and shared type packages to keep client and server honest." },
-    { "id": "fastapi", "name": "FastAPI", "category": "framework", "level": "advanced", "yearsOfExperience": 3, "context": "Built three production async services with it, including SSE streaming endpoints and dependency-injected settings.", "featured": true },
-    { "id": "react", "name": "React", "category": "framework", "level": "proficient", "yearsOfExperience": 3, "context": "Mostly data-dense interfaces and streaming chat UIs; comfortable with hooks, suspense and Three.js via React Three Fiber." },
-    { "id": "mongodb", "name": "MongoDB", "category": "database", "level": "advanced", "yearsOfExperience": 3, "context": "Used Atlas Vector Search to hold embeddings, documents and logs in one store rather than running a separate vector database.", "featured": true },
-    { "id": "postgresql", "name": "PostgreSQL", "category": "database", "level": "proficient", "yearsOfExperience": 4, "context": "Default relational choice; comfortable with query plans, partial indexes and partitioning for time-series tables." },
-    { "id": "vector-search", "name": "Vector Search & RAG", "category": "ai-ml", "level": "advanced", "yearsOfExperience": 2, "context": "Hybrid retrieval with reciprocal rank fusion, cross-encoder reranking, and offline evaluation harnesses that gate changes in CI.", "featured": true },
-    { "id": "docker", "name": "Docker & Compose", "category": "infrastructure", "level": "advanced", "yearsOfExperience": 4, "context": "Multi-stage builds, cache mounts, healthcheck-gated startup ordering, and multi-arch builds for ARM hosts." },
-    { "id": "system-design", "name": "System Design", "category": "practice", "level": "advanced", "context": "I write ADRs for anything with a real trade-off, including the ones where the simpler option was rejected on purpose." }
+    {
+      "id": "python",
+      "name": "Python",
+      "category": "language",
+      "level": "expert",
+      "yearsOfExperience": 5,
+      "context": "Primary language for four years of backend and AI work. Comfortable with asyncio, and I reach for it by default for anything retrieval- or data-shaped.",
+      "featured": true
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "category": "language",
+      "level": "proficient",
+      "yearsOfExperience": 3,
+      "context": "Used for API gateways and React frontends. I lean on strict mode and shared type packages to keep client and server honest."
+    },
+    {
+      "id": "fastapi",
+      "name": "FastAPI",
+      "category": "framework",
+      "level": "advanced",
+      "yearsOfExperience": 3,
+      "context": "Built three production async services with it, including SSE streaming endpoints and dependency-injected settings.",
+      "featured": true
+    },
+    {
+      "id": "react",
+      "name": "React",
+      "category": "framework",
+      "level": "proficient",
+      "yearsOfExperience": 3,
+      "context": "Mostly data-dense interfaces and streaming chat UIs; comfortable with hooks, suspense and Three.js via React Three Fiber."
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "category": "database",
+      "level": "advanced",
+      "yearsOfExperience": 3,
+      "context": "Used Atlas Vector Search to hold embeddings, documents and logs in one store rather than running a separate vector database.",
+      "featured": true
+    },
+    {
+      "id": "postgresql",
+      "name": "PostgreSQL",
+      "category": "database",
+      "level": "proficient",
+      "yearsOfExperience": 4,
+      "context": "Default relational choice; comfortable with query plans, partial indexes and partitioning for time-series tables."
+    },
+    {
+      "id": "vector-search",
+      "name": "Vector Search & RAG",
+      "category": "ai-ml",
+      "level": "advanced",
+      "yearsOfExperience": 2,
+      "context": "Hybrid retrieval with reciprocal rank fusion, cross-encoder reranking, and offline evaluation harnesses that gate changes in CI.",
+      "featured": true
+    },
+    {
+      "id": "docker",
+      "name": "Docker & Compose",
+      "category": "infrastructure",
+      "level": "advanced",
+      "yearsOfExperience": 4,
+      "context": "Multi-stage builds, cache mounts, healthcheck-gated startup ordering, and multi-arch builds for ARM hosts."
+    },
+    {
+      "id": "system-design",
+      "name": "System Design",
+      "category": "practice",
+      "level": "advanced",
+      "context": "I write ADRs for anything with a real trade-off, including the ones where the simpler option was rejected on purpose."
+    }
   ],
 
   "education": [
@@ -114,7 +192,9 @@
       "startDate": "2018-08",
       "endDate": "2022-05",
       "grade": "8.6 / 10",
-      "highlights": ["Final-year thesis on approximate nearest-neighbour search for low-memory devices."]
+      "highlights": [
+        "Final-year thesis on approximate nearest-neighbour search for low-memory devices."
+      ]
     }
   ],
 
@@ -159,14 +239,21 @@
       "id": "what-are-you-looking-for",
       "question": "What kind of role are you looking for?",
       "answer": "I'm looking for backend or AI-platform work where I own a system end to end — ideally something with real retrieval or inference in the path, because that's where I'm strongest and where I most enjoy the debugging. I care more about the problem being genuinely hard than about the title.",
-      "variants": ["Are you open to new opportunities?", "What's your ideal next job?", "What roles interest you?"],
+      "variants": [
+        "Are you open to new opportunities?",
+        "What's your ideal next job?",
+        "What roles interest you?"
+      ],
       "tags": ["hiring"]
     },
     {
       "id": "biggest-technical-challenge",
       "question": "What's the hardest technical problem you've solved?",
       "answer": "Taking a retrieval service from a 2.1 second p99 to 340ms without blowing up answer quality. The easy part was moving embeddings local; the hard part was proving I hadn't made retrieval worse, which forced me to build a labelled evaluation set before I could ship with any confidence. It taught me that in AI systems the measurement harness is the feature.",
-      "variants": ["Tell me about a hard problem you solved.", "What are you most proud of technically?"],
+      "variants": [
+        "Tell me about a hard problem you solved.",
+        "What are you most proud of technically?"
+      ],
       "tags": ["interview"]
     },
     {

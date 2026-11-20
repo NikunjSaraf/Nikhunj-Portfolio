@@ -227,7 +227,11 @@
           "$ref": "#/$defs/prose",
           "description": "Same role as on experience: the problem, the approach, the trade-offs."
         },
-        "role": { "type": "string", "maxLength": 80, "description": "e.g. 'solo', 'tech lead', 'backend'." },
+        "role": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "e.g. 'solo', 'tech lead', 'backend'."
+        },
         "startDate": { "$ref": "#/$defs/yearMonth" },
         "endDate": { "oneOf": [{ "$ref": "#/$defs/yearMonth" }, { "type": "null" }] },
         "status": {
@@ -268,7 +272,11 @@
       "required": ["id", "name", "category"],
       "properties": {
         "id": { "$ref": "#/$defs/slug" },
-        "name": { "type": "string", "minLength": 1, "description": "Display name, e.g. 'FastAPI'." },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Display name, e.g. 'FastAPI'."
+        },
         "category": {
           "type": "string",
           "enum": [

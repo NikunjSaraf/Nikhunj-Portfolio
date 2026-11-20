@@ -88,12 +88,12 @@ will be rediscovered painfully.
 
 ## Alternatives considered
 
-| Option | Why rejected |
-| ------ | ------------ |
-| Keep ADR-0003 (Mongo only) | Genuinely works and is verified. Rejected because it builds the highest-risk component on the tool the author knows least, for no offsetting benefit now that the resource argument has been measured and found empty. |
-| Qdrant for vectors, Mongo for text and metadata | The naive "use both". Every query becomes Qdrant → ids → Mongo fetch; every write and every delete must succeed in two stores with no transaction between them. Consistency bugs instead of retrieval work. |
-| Qdrant only, payload as the chunk store | Drops a real document store for transcripts, audit and evaluation, and Mongo was an explicit project requirement. Qdrant's payload is not a document database. |
-| Prototype both behind one interface, then measure | The most rigorous option and the best interview story, but roughly doubles the retrieval work before a single answer is produced. Worth revisiting once the pipeline exists and the eval harness can judge fairly. |
+| Option                                            | Why rejected                                                                                                                                                                                                           |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keep ADR-0003 (Mongo only)                        | Genuinely works and is verified. Rejected because it builds the highest-risk component on the tool the author knows least, for no offsetting benefit now that the resource argument has been measured and found empty. |
+| Qdrant for vectors, Mongo for text and metadata   | The naive "use both". Every query becomes Qdrant → ids → Mongo fetch; every write and every delete must succeed in two stores with no transaction between them. Consistency bugs instead of retrieval work.            |
+| Qdrant only, payload as the chunk store           | Drops a real document store for transcripts, audit and evaluation, and Mongo was an explicit project requirement. Qdrant's payload is not a document database.                                                         |
+| Prototype both behind one interface, then measure | The most rigorous option and the best interview story, but roughly doubles the retrieval work before a single answer is produced. Worth revisiting once the pipeline exists and the eval harness can judge fairly.     |
 
 ## Consequences
 

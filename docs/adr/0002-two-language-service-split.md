@@ -12,7 +12,7 @@ evaluation) lives in Python's ecosystem. The edge work (long-lived SSE streams,
 per-IP rate limiting, caching, input validation, sharing types with the React
 app) is where Node/TypeScript is strongest.
 
-A single Python service could serve the browser directly. That would be *less*
+A single Python service could serve the browser directly. That would be _less_
 code — and it is the honest default for a portfolio.
 
 ## Decision
@@ -31,11 +31,11 @@ feature needs to know what a chunk is, it belongs in the AI service.
 
 ## Alternatives considered
 
-| Option                            | Why rejected                                                                 |
-| --------------------------------- | ---------------------------------------------------------------------------- |
-| FastAPI only, browser → FastAPI    | Simplest and perfectly adequate — but loses the shared-types story with React, and mixes edge concerns into the AI service. Rejected on purpose: this project doubles as a system-design showcase. |
-| Node only, AI via API calls        | Gives up the Python ML ecosystem, which is the core of the project.           |
-| Three services (split ingestion out) | Ingestion is a batch job, not a service. It runs as a one-shot container from the same image (`ingest` profile in Compose). |
+| Option                               | Why rejected                                                                                                                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FastAPI only, browser → FastAPI      | Simplest and perfectly adequate — but loses the shared-types story with React, and mixes edge concerns into the AI service. Rejected on purpose: this project doubles as a system-design showcase. |
+| Node only, AI via API calls          | Gives up the Python ML ecosystem, which is the core of the project.                                                                                                                                |
+| Three services (split ingestion out) | Ingestion is a batch job, not a service. It runs as a one-shot container from the same image (`ingest` profile in Compose).                                                                        |
 
 ## Consequences
 

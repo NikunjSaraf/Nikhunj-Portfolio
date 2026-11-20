@@ -30,12 +30,12 @@ deliberately not wired into the JS workspace.
 
 ## Alternatives considered
 
-| Option                | Why rejected                                                                 |
-| --------------------- | ---------------------------------------------------------------------------- |
-| pnpm workspaces       | Technically the better monorepo manager, but it could not be installed on the dev machine (no write access to `/usr/local`). npm workspaces covers every need here. |
-| Nx / Turborepo        | Task orchestration and remote caching solve a problem three packages do not have. Revisit if the build graph grows. |
-| Polyrepo              | Duplicated API types and a cross-repo resume-change trigger.                  |
-| Flat `frontend/ gateway/ ai-service/` | Works, but `apps/` + `packages/` is the conventional split and makes "deployable" vs "library" obvious. |
+| Option                                | Why rejected                                                                                                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pnpm workspaces                       | Technically the better monorepo manager, but it could not be installed on the dev machine (no write access to `/usr/local`). npm workspaces covers every need here. |
+| Nx / Turborepo                        | Task orchestration and remote caching solve a problem three packages do not have. Revisit if the build graph grows.                                                 |
+| Polyrepo                              | Duplicated API types and a cross-repo resume-change trigger.                                                                                                        |
+| Flat `frontend/ gateway/ ai-service/` | Works, but `apps/` + `packages/` is the conventional split and makes "deployable" vs "library" obvious.                                                             |
 
 ## Consequences
 

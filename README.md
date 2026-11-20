@@ -69,13 +69,13 @@ retrieval code is written against.
 
 ## Prerequisites
 
-| Tool   | Version | Notes                                    |
-| ------ | ------- | ---------------------------------------- |
-| Node   | 24.x    | `nvm use` (see `.nvmrc`)                 |
-| npm    | ≥ 10    | workspaces — no pnpm/yarn needed         |
-| Python | 3.12    | managed by `uv`, pinned per service      |
+| Tool   | Version | Notes                                              |
+| ------ | ------- | -------------------------------------------------- |
+| Node   | 24.x    | `nvm use` (see `.nvmrc`)                           |
+| npm    | ≥ 10    | workspaces — no pnpm/yarn needed                   |
+| Python | 3.12    | managed by `uv`, pinned per service                |
 | uv     | ≥ 0.5   | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| Docker | ≥ 24    | with Compose v2                          |
+| Docker | ≥ 24    | with Compose v2                                    |
 
 ---
 
@@ -89,13 +89,13 @@ make schema              # provision Mongo collections + the Qdrant collection
 make smoke               # prove both stores behave
 ```
 
-| URL                            | What                      |
-| ------------------------------ | ------------------------- |
-| http://localhost:5173          | Web app                   |
-| http://localhost:3000/health   | Gateway health            |
-| http://localhost:8000/docs     | AI service OpenAPI docs   |
-| http://localhost:6333/dashboard | Qdrant dashboard         |
-| mongodb://localhost:27017      | MongoDB                   |
+| URL                             | What                    |
+| ------------------------------- | ----------------------- |
+| http://localhost:5173           | Web app                 |
+| http://localhost:3000/health    | Gateway health          |
+| http://localhost:8000/docs      | AI service OpenAPI docs |
+| http://localhost:6333/dashboard | Qdrant dashboard        |
+| mongodb://localhost:27017       | MongoDB                 |
 
 Run `make help` for every available target.
 

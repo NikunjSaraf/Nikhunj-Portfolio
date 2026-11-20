@@ -23,7 +23,9 @@ const CONVERSATION_TTL_DAYS = parseInt(process.env.CONVERSATION_TTL_DAYS || '90'
 
 db = db.getSiblingDB(DB_NAME);
 
-print(`\n── ${DB_NAME} ── embedding dim ${EMBEDDING_DIM}, conversation TTL ${CONVERSATION_TTL_DAYS}d\n`);
+print(
+  `\n── ${DB_NAME} ── embedding dim ${EMBEDDING_DIM}, conversation TTL ${CONVERSATION_TTL_DAYS}d\n`,
+);
 
 // ---------------------------------------------------------------------------
 // helpers
@@ -48,7 +50,6 @@ function ensureIndex(collection, keys, options) {
   db.getCollection(collection).createIndex(keys, options);
   print(`  = index               ${collection}.${options.name}`);
 }
-
 
 // ===========================================================================
 // chunks — the vector store. One document per embedded unit of content.
@@ -79,11 +80,13 @@ ensureCollection('chunks', {
 
         chunkId: {
           bsonType: 'string',
-          description: 'Deterministic: "<section>.<sourceId>#<ordinal>". Upsert key — makes re-ingestion idempotent.',
+          description:
+            'Deterministic: "<section>.<sourceId>#<ordinal>". Upsert key — makes re-ingestion idempotent.',
         },
         sourceId: {
           bsonType: 'string',
-          description: 'The resume.json item id this came from. Provenance for citations and UI anchors.',
+          description:
+            'The resume.json item id this came from. Provenance for citations and UI anchors.',
         },
         section: {
           enum: [
@@ -97,7 +100,8 @@ ensureCollection('chunks', {
             'certification',
             'faq',
           ],
-          description: 'Copied into the Qdrant payload as a retrieval filter, and used to choose the citation renderer in the UI.',
+          description:
+            'Copied into the Qdrant payload as a retrieval filter, and used to choose the citation renderer in the UI.',
         },
         ordinal: {
           bsonType: 'int',
@@ -108,7 +112,8 @@ ensureCollection('chunks', {
         text: {
           bsonType: 'string',
           minLength: 1,
-          description: 'Exactly what was embedded AND what is shown as a citation. Includes the contextual header prefix.',
+          description:
+            'Exactly what was embedded AND what is shown as a citation. Includes the contextual header prefix.',
         },
         tokenCount: { bsonType: 'int', minimum: 0 },
 
@@ -127,7 +132,8 @@ ensureCollection('chunks', {
 
         contentHash: {
           bsonType: 'string',
-          description: 'sha256 of `text`. If unchanged, ingestion skips the embedding call entirely.',
+          description:
+            'sha256 of `text`. If unchanged, ingestion skips the embedding call entirely.',
         },
 
         metadata: {
@@ -135,21 +141,32 @@ ensureCollection('chunks', {
           required: ['title'],
           additionalProperties: false,
           properties: {
-            title: { bsonType: 'string', description: 'Citation heading, e.g. "Senior Backend Engineer at Northwind Labs".' },
-            subtitle: { bsonType: 'string', description: 'Citation subheading, e.g. "2024-03 – present".' },
+            title: {
+              bsonType: 'string',
+              description: 'Citation heading, e.g. "Senior Backend Engineer at Northwind Labs".',
+            },
+            subtitle: {
+              bsonType: 'string',
+              description: 'Citation subheading, e.g. "2024-03 – present".',
+            },
             dateStart: { bsonType: ['string', 'null'] },
             dateEnd: { bsonType: ['string', 'null'] },
             skills: { bsonType: 'array', items: { bsonType: 'string' } },
             tags: { bsonType: 'array', items: { bsonType: 'string' } },
             url: { bsonType: ['string', 'null'] },
-            anchor: { bsonType: ['string', 'null'], description: 'Fragment the UI scrolls to when a citation is clicked.' },
+            anchor: {
+              bsonType: ['string', 'null'],
+              description: 'Fragment the UI scrolls to when a citation is clicked.',
+            },
             isCurated: {
               bsonType: 'bool',
-              description: 'true for faq entries. The curated answer tier retrieves only these and returns `text` verbatim.',
+              description:
+                'true for faq entries. The curated answer tier retrieves only these and returns `text` verbatim.',
             },
             curatedAnswer: {
               bsonType: ['string', 'null'],
-              description: 'For faq chunks: the answer alone, without the question prefix that was embedded.',
+              description:
+                'For faq chunks: the answer alone, without the question prefix that was embedded.',
             },
           },
         },
@@ -157,7 +174,8 @@ ensureCollection('chunks', {
         resumeVersion: { bsonType: 'int', minimum: 1 },
         ingestRunId: {
           bsonType: 'string',
-          description: 'The run that last wrote this chunk. After a run, chunks with a different value are stale and get deleted — that is how removed content disappears.',
+          description:
+            'The run that last wrote this chunk. After a run, chunks with a different value are stale and get deleted — that is how removed content disappears.',
         },
         ingestedAt: { bsonType: 'date' },
         updatedAt: { bsonType: 'date' },
@@ -177,8 +195,6 @@ ensureIndex('chunks', { section: 1, 'metadata.isCurated': 1 }, { name: 'ix_secti
 // without touching the full documents.
 ensureIndex('chunks', { ingestRunId: 1, chunkId: 1 }, { name: 'ix_rebuild' });
 
-
-
 // ===========================================================================
 // conversations — one document per visitor session, turns embedded.
 // Embedded rather than a separate messages collection: a session is small and
@@ -193,21 +209,29 @@ ensureCollection('conversations', {
       additionalProperties: false,
       properties: {
         _id: { bsonType: 'objectId' },
-        sessionId: { bsonType: 'string', description: 'Client-generated UUID held in sessionStorage. No accounts, no cookies.' },
+        sessionId: {
+          bsonType: 'string',
+          description: 'Client-generated UUID held in sessionStorage. No accounts, no cookies.',
+        },
 
         startedAt: { bsonType: 'date' },
         lastMessageAt: { bsonType: 'date' },
         expiresAt: {
           bsonType: 'date',
-          description: 'Set explicitly to lastMessageAt + TTL on every append. The TTL index fires on this field.',
+          description:
+            'Set explicitly to lastMessageAt + TTL on every append. The TTL index fires on this field.',
         },
 
         ipHash: {
           bsonType: ['string', 'null'],
-          description: 'sha256(ip + server salt). NEVER the raw IP — enough to spot abuse, not enough to identify a person.',
+          description:
+            'sha256(ip + server salt). NEVER the raw IP — enough to spot abuse, not enough to identify a person.',
         },
         country: { bsonType: ['string', 'null'] },
-        userAgentFamily: { bsonType: ['string', 'null'], description: 'e.g. "Chrome". Not the full UA string.' },
+        userAgentFamily: {
+          bsonType: ['string', 'null'],
+          description: 'e.g. "Chrome". Not the full UA string.',
+        },
         referrer: { bsonType: ['string', 'null'] },
 
         turns: {
@@ -224,9 +248,14 @@ ensureCollection('conversations', {
               at: { bsonType: 'date' },
               tier: {
                 enum: ['llm', 'retrieval', 'curated', 'refusal', null],
-                description: 'Which answer tier served this. The metric that tells you how often the LLM was actually available.',
+                description:
+                  'Which answer tier served this. The metric that tells you how often the LLM was actually available.',
               },
-              citations: { bsonType: 'array', items: { bsonType: 'string' }, description: 'chunkIds.' },
+              citations: {
+                bsonType: 'array',
+                items: { bsonType: 'string' },
+                description: 'chunkIds.',
+              },
               retrievalScores: { bsonType: 'array', items: { bsonType: 'double' } },
               latencyMs: { bsonType: 'int', minimum: 0 },
               model: { bsonType: ['string', 'null'] },
@@ -272,14 +301,20 @@ ensureCollection('ingest_runs', {
       additionalProperties: false,
       properties: {
         _id: { bsonType: 'objectId' },
-        runId: { bsonType: 'string', description: 'ULID or timestamped id. Written onto every chunk the run touches.' },
+        runId: {
+          bsonType: 'string',
+          description: 'ULID or timestamped id. Written onto every chunk the run touches.',
+        },
         startedAt: { bsonType: 'date' },
         finishedAt: { bsonType: ['date', 'null'] },
         status: { enum: ['running', 'succeeded', 'failed'] },
         trigger: { enum: ['manual', 'ci', 'schedule', null] },
 
         resumeVersion: { bsonType: ['int', 'null'] },
-        resumeHash: { bsonType: ['string', 'null'], description: 'sha256 of the whole source file. Equal hash ⇒ nothing to do.' },
+        resumeHash: {
+          bsonType: ['string', 'null'],
+          description: 'sha256 of the whole source file. Equal hash ⇒ nothing to do.',
+        },
         gitSha: { bsonType: ['string', 'null'] },
 
         embeddingModel: { bsonType: ['string', 'null'] },
@@ -293,8 +328,14 @@ ensureCollection('ingest_runs', {
             chunksTotal: { bsonType: 'int' },
             chunksCreated: { bsonType: 'int' },
             chunksUpdated: { bsonType: 'int' },
-            chunksUnchanged: { bsonType: 'int', description: 'Skipped by content hash — no embedding call made.' },
-            chunksDeleted: { bsonType: 'int', description: 'Stale chunks removed because their content left the source file.' },
+            chunksUnchanged: {
+              bsonType: 'int',
+              description: 'Skipped by content hash — no embedding call made.',
+            },
+            chunksDeleted: {
+              bsonType: 'int',
+              description: 'Stale chunks removed because their content left the source file.',
+            },
             embeddingCalls: { bsonType: 'int' },
           },
         },
@@ -326,7 +367,10 @@ ensureCollection('eval_runs', {
         gitSha: { bsonType: ['string', 'null'] },
         gitRef: { bsonType: ['string', 'null'] },
         embeddingModel: { bsonType: ['string', 'null'] },
-        retrievalConfig: { bsonType: ['object', 'null'], description: 'topK, numCandidates, rrfK, rerank on/off — so a result is reproducible.' },
+        retrievalConfig: {
+          bsonType: ['object', 'null'],
+          description: 'topK, numCandidates, rrfK, rerank on/off — so a result is reproducible.',
+        },
         questionSetVersion: { bsonType: 'int' },
         metrics: {
           bsonType: 'object',
