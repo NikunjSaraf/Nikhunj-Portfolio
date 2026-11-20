@@ -7,3 +7,6 @@ __pycache__
 *.lock
 package-lock.json
 uv.lock
+
+# the overview PDF is a generated deliverable; its source is docs/project-overview.html
+docs/project-overview.html

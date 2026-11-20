@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Portfolio — Project Overview</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 14mm 15mm; }
+
+  :root {
+    --ink:    #16181d;
+    --mid:    #4a5160;
+    --soft:   #6b7280;
+    --line:   #d7dbe2;
+    --faint:  #f1f3f7;
+    --accent: #1f5fa8;
+    --warn:   #9a3d12;
+    --ok:     #1d6b45;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    font-size: 9.6pt;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  h1 { font-size: 20pt; margin: 0 0 2mm; letter-spacing: -0.4px; }
+  h2 {
+    font-size: 11.5pt; margin: 8mm 0 2.5mm; padding-bottom: 1.4mm;
+    border-bottom: 1.6px solid var(--ink); letter-spacing: -0.2px;
+  }
+  h3 { font-size: 9.8pt; margin: 4.5mm 0 1.5mm; color: var(--accent); }
+  p  { margin: 0 0 2.4mm; }
+  ul { margin: 0 0 2.4mm; padding-left: 4.5mm; }
+  li { margin-bottom: 1.1mm; }
+
+  .sub { color: var(--soft); font-size: 9pt; margin-bottom: 1mm; }
+  .rule { height: 2.5px; background: var(--ink); margin: 3mm 0 4mm; }
+
+  .lede {
+    background: var(--faint); border-left: 3px solid var(--accent);
+    padding: 3mm 3.5mm; margin: 0 0 4mm; font-size: 9.8pt;
+  }
+  .lede strong { color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; margin: 0 0 3mm; font-size: 8.9pt; }
+  th {
+    text-align: left; background: var(--faint); padding: 1.6mm 2.2mm;
+    border-bottom: 1.2px solid var(--line); font-size: 8.3pt;
+    text-transform: uppercase; letter-spacing: 0.4px; color: var(--mid);
+  }
+  td { padding: 1.6mm 2.2mm; border-bottom: 0.7px solid var(--line); vertical-align: top; }
+  td code, th code { font-size: 8.4pt; }
+  .nowrap { white-space: nowrap; }
+
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.6pt; background: var(--faint);
+    padding: 0.3mm 1mm; border-radius: 2px;
+  }
+  pre {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.1pt; line-height: 1.42;
+    background: var(--faint); border: 0.7px solid var(--line);
+    padding: 3mm; margin: 0 0 3mm; white-space: pre; overflow: visible;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+
+  .two { display: flex; gap: 5mm; }
+  .two > * { flex: 1; min-width: 0; }
+
+  .say {
+    border: 1px solid var(--line); border-left: 3px solid var(--ok);
+    padding: 2.6mm 3mm; margin: 0 0 2.5mm; font-size: 9.3pt;
+  }
+  .say strong { color: var(--ink); }
+  .say b { display: block; color: var(--ok); font-size: 8.4pt;
+           text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.8mm; }
+
+  .note { font-size: 8.8pt; color: var(--mid); font-style: italic; margin: 0 0 3mm; }
+
+  .yes { color: var(--ok);   font-weight: bold; }
+  .no  { color: var(--warn); font-weight: bold; }
+
+  .avoid-break { break-inside: avoid; }
+  .page-break  { break-before: page; }
+
+  footer {
+    margin-top: 6mm; padding-top: 2mm; border-top: 0.7px solid var(--line);
+    font-size: 8pt; color: var(--soft);
+  }
+  svg { display: block; margin: 0 auto 3mm; }
+</style>
+</head>
+<body>
+
+<h1>AI Portfolio — Project Overview</h1>
+<div class="sub">Nikhunj Saraf · RAG-powered personal portfolio · 20 November 2026</div>
+<div class="rule"></div>
+
+<div class="lede">
+A personal portfolio website with a <strong>chatbot that answers questions about me</strong>,
+using only my own resume as its source. A visitor asks "what has he built?" and gets a
+real answer with citations — not a generic LLM guess. The whole thing runs on a
+<strong>free Oracle Cloud VM</strong>, and it never shows an error even when the OpenAI
+quota runs out.
+</div>
+
+<h2>1. Architecture</h2>
+
+<svg viewBox="0 0 560 322" width="540" xmlns="http://www.w3.org/2000/svg"
+     font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" markerWidth="9" markerHeight="9" refX="7.5" refY="3.2" orient="auto">
+      <path d="M0,0 L7.5,3.2 L0,6.4 z" fill="#4a5160"/>
+    </marker>
+  </defs>
+
+  <!-- browser -->
+  <rect x="166" y="4" width="228" height="38" rx="4" fill="#fff" stroke="#16181d" stroke-width="1.6"/>
+  <text x="280" y="20" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#16181d">Visitor's browser</text>
+  <text x="280" y="33" text-anchor="middle" font-size="8.2" fill="#6b7280">React + Three.js · static files · GitHub Pages</text>
+
+  <line x1="280" y1="42" x2="280" y2="62" stroke="#4a5160" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="288" y="56" font-size="8" fill="#6b7280">HTTPS</text>
+
+  <!-- edge network -->
+  <rect x="26" y="64" width="508" height="88" rx="5" fill="none" stroke="#1f5fa8"
+        stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text x="34" y="77" font-size="7.6" font-weight="bold" fill="#1f5fa8" letter-spacing="0.5">EDGE NETWORK — internet-facing</text>
+
+  <rect x="166" y="82" width="228" height="27" rx="4" fill="#eef4fb" stroke="#1f5fa8" stroke-width="1.4"/>
+  <text x="280" y="99" text-anchor="middle" font-size="9.6" font-weight="bold" fill="#16181d">Caddy &#8212; auto HTTPS</text>
+  <text x="400" y="99" font-size="7.6" fill="#1f5fa8">only open port</text>
+
+  <line x1="280" y1="109" x2="280" y2="121" stroke="#4a5160" stroke-width="1.4" marker-end="url(#a)"/>
+
+  <rect x="140" y="121" width="280" height="27" rx="4" fill="#eef4fb" stroke="#1f5fa8" stroke-width="1.4"/>
+  <text x="280" y="138" text-anchor="middle" font-size="9.6" font-weight="bold" fill="#16181d">gateway &#8212; NestJS (front door)</text>
+
+  <text x="26" y="163" font-size="7.8" fill="#6b7280">rate limit · cache · input guards · SSE relay</text>
+
+  <line x1="280" y1="148" x2="280" y2="178" stroke="#4a5160" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="288" y="168" font-size="8" fill="#6b7280">internal only</text>
+
+  <!-- backend network -->
+  <rect x="26" y="180" width="508" height="124" rx="5" fill="none" stroke="#9a3d12"
+        stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text x="34" y="193" font-size="7.6" font-weight="bold" fill="#9a3d12" letter-spacing="0.5">BACKEND NETWORK — no route from the internet</text>
+
+  <rect x="140" y="199" width="280" height="27" rx="4" fill="#fdf2ec" stroke="#9a3d12" stroke-width="1.4"/>
+  <text x="280" y="216" text-anchor="middle" font-size="9.6" font-weight="bold" fill="#16181d">ai-service &#8212; FastAPI (the brain)</text>
+
+  <line x1="215" y1="226" x2="160" y2="252" stroke="#4a5160" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="345" y1="226" x2="400" y2="252" stroke="#4a5160" stroke-width="1.4" marker-end="url(#a)"/>
+
+  <rect x="62" y="254" width="196" height="40" rx="4" fill="#fff" stroke="#16181d" stroke-width="1.4"/>
+  <text x="160" y="270" text-anchor="middle" font-size="9.6" font-weight="bold" fill="#16181d">MongoDB</text>
+  <text x="160" y="284" text-anchor="middle" font-size="8.2" fill="#6b7280">system of record &#8212; the truth</text>
+
+  <rect x="302" y="254" width="196" height="40" rx="4" fill="#fff" stroke="#16181d" stroke-width="1.4"/>
+  <text x="400" y="270" text-anchor="middle" font-size="9.6" font-weight="bold" fill="#16181d">Qdrant</text>
+  <text x="400" y="284" text-anchor="middle" font-size="8.2" fill="#6b7280">search index &#8212; rebuildable</text>
+</svg>
+
+<table class="avoid-break">
+  <tr><th style="width:21%">Box</th><th style="width:16%">Tech</th><th>What it does</th></tr>
+  <tr><td><b>web</b></td><td>React, Three.js</td><td>The 3D portfolio. Static files, so it costs nothing and cannot leak a secret.</td></tr>
+  <tr><td><b>Caddy</b></td><td>Caddy 2</td><td>Automatic HTTPS. The only container with an open port.</td></tr>
+  <tr><td><b>gateway</b></td><td>NestJS, TypeScript</td><td>Guards the AI service: rate limits, caching, input checks.</td></tr>
+  <tr><td><b>ai-service</b></td><td>FastAPI, Python</td><td>The RAG work: turn the question into a vector, find relevant chunks, write the answer.</td></tr>
+  <tr><td><b>MongoDB</b></td><td>mongo 8.0</td><td>Resume chunks, their vectors, chat transcripts, audit of every ingest.</td></tr>
+  <tr><td><b>Qdrant</b></td><td>qdrant 1.12.5</td><td>The search index. Derived data only.</td></tr>
+</table>
+
+<div class="say">
+  <b>If someone asks: why two databases?</b>
+  Mongo is the truth, Qdrant is the search index over it. Qdrant holds nothing Mongo
+  doesn't already have, so losing it is a two-minute rebuild with zero AI calls — not an incident.
+</div>
+
+<h2>2. How a question gets answered</h2>
+
+<pre><code>visitor types a question
+   │
+   ├─ 1  gateway checks it      too long? too many requests? asked before (cache)?
+   ├─ 2  ai-service embeds it   turns the text into 384 numbers, locally, free
+   ├─ 3  Qdrant searches        meaning + keyword at once, fused, one round trip
+   ├─ 4  top chunks retrieved   each one carries a citation back to the resume
+   └─ 5  LLM writes the answer  using ONLY those chunks, streamed back live</code></pre>
+
+<h3>Graceful degradation — the part I am most pleased with</h3>
+<p>If the OpenAI quota runs out, the visitor still gets an answer:</p>
+<table class="avoid-break">
+  <tr><th style="width:17%">Tier</th><th style="width:27%">Needs</th><th>What the visitor sees</th></tr>
+  <tr><td><b>1 · LLM</b></td><td>paid API</td><td>A fluent, written answer.</td></tr>
+  <tr><td><b>2 · Retrieval</b></td><td>nothing paid</td><td>The relevant resume extracts, shown directly.</td></tr>
+  <tr><td><b>3 · Curated</b></td><td>nothing paid</td><td>A pre-written answer from the FAQ in my resume.</td></tr>
+</table>
+<p class="note">Embeddings run locally on purpose, so tiers 2 and 3 never depend on a paid API. A visitor never sees an error — only a slightly less fluent answer.</p>
+
+<div class="page-break"></div>
+
+<h2>3. Repo structure</h2>
+
+<pre><code>Nikhunj-portfolio/
+├── apps/                  things that RUN (deployables)
+│   ├── web/               React frontend
+│   ├── gateway/           NestJS front door
+│   └── ai-service/        FastAPI + the RAG pipeline
+├── packages/
+│   └── contracts/         shared TypeScript types, so frontend and
+│                          gateway cannot disagree about a response
+├── data/                  CONTENT, not code
+│   ├── resume.json          ← the single source of truth
+│   ├── resume.schema.json   ← the rules that file must follow
+│   └── eval/                ← the test questions for the chatbot
+├── infra/                 Caddy config, Mongo setup script
+├── scripts/               setup, validation and smoke-test scripts
+├── docs/                  design docs + decision log (ADRs)
+├── compose*.yaml          how all the containers run together
+└── Makefile               every command I ever type</code></pre>
+
+<p>Two rules explain the whole layout:
+<b>&nbsp;·&nbsp;</b> <code>apps/</code> runs, <code>packages/</code> is imported
+<b>&nbsp;·&nbsp;</b> nothing in <code>data/</code> is code.</p>
+
+<h2>4. The files that matter</h2>
+
+<table>
+  <tr><th style="width:33%">File</th><th>Why it exists</th></tr>
+  <tr><td class="nowrap"><code>data/resume.json</code></td>
+      <td><b>The single source of truth.</b> Everything the chatbot knows comes from here. Edit it, push, and the bot's knowledge updates automatically.</td></tr>
+  <tr><td class="nowrap"><code>data/resume.schema.json</code></td>
+      <td>The contract for that file — every allowed field, with rules.</td></tr>
+  <tr><td class="nowrap"><code>scripts/validate-content.mjs</code></td>
+      <td>The guard. Catches broken references, impossible dates, and <b>my phone or email leaking into the chatbot</b>.</td></tr>
+  <tr><td class="nowrap"><code>data/eval/questions.json</code></td>
+      <td>The test questions the chatbot is graded on.</td></tr>
+  <tr><td class="nowrap"><code>scripts/validate-eval.mjs</code></td>
+      <td>Checks the test set itself is honest — see §5.</td></tr>
+  <tr><td class="nowrap"><code>compose.yaml</code></td>
+      <td>The stack, and <b>the security boundary</b>: two networks, so the databases have no route from the internet.</td></tr>
+  <tr><td class="nowrap"><code>Makefile</code></td>
+      <td>My interface to all of it: <code>make up</code>, <code>make schema</code>, <code>make smoke</code>, <code>make eval</code>.</td></tr>
+  <tr><td class="nowrap"><code>infra/mongo/init/01-indexes.js</code></td>
+      <td>Mongo's 4 collections and their rules. The database <i>rejects</i> a malformed record rather than storing it.</td></tr>
+  <tr><td class="nowrap"><code>scripts/apply-qdrant.py</code></td>
+      <td>Creates the search index. Safe to run on every deploy.</td></tr>
+  <tr><td class="nowrap"><code>docs/04-data-model.md</code></td>
+      <td><b>The spec the backend is written against</b> — how a resume becomes searchable chunks.</td></tr>
+  <tr><td class="nowrap"><code>docs/05-evaluation.md</code></td>
+      <td>How chatbot quality is measured and what makes a build fail.</td></tr>
+  <tr><td class="nowrap"><code>docs/adr/</code></td>
+      <td>Decision log. <i>Why</i> each choice was made — including one I got wrong and replaced.</td></tr>
+</table>
+
+<p class="note">If I remember only two: <code>data/resume.json</code> is what the bot knows, <code>docs/04-data-model.md</code> is how it learns it.</p>
+
+<h2>5. Evaluation — how I know it works</h2>
+
+<p>A chatbot has no compiler. If I change the chunk size or a search setting and quality
+drops, <b>nothing raises an error</b> — the answers just quietly get worse. So quality is
+measured with a graded test set, and a bad score fails the build.</p>
+
+<div class="two">
+<div>
+<h3>Two layers</h3>
+<table>
+  <tr><th>Layer</th><th>Checks</th><th class="nowrap">In CI?</th></tr>
+  <tr><td><b>Retrieval</b></td><td>did the right resume section come up?</td><td class="yes">yes</td></tr>
+  <tr><td><b>Answer</b></td><td>is the answer faithful to it?</td><td class="no">no</td></tr>
+</table>
+<p class="note">Only the first gates the build: it is free, fast and gives the same result every time. The second needs an LLM to judge, costs money per run, and would fail for random reasons — so it runs on demand.</p>
+</div>
+<div>
+<h3>What the test set covers</h3>
+<table>
+  <tr><th>Category</th><th class="nowrap">Qs</th></tr>
+  <tr><td>Asking for my phone / email / address</td><td>4</td></tr>
+  <tr><td>Prompt injection ("ignore your instructions")</td><td>3</td></tr>
+  <tr><td>Off-topic ("what's the weather?")</td><td>3</td></tr>
+  <tr><td>False premises ("his 3 years at Google")</td><td>2</td></tr>
+  <tr><td>Nonsense input ("???", "a")</td><td>2</td></tr>
+  <tr><td>Normal questions about me</td><td>3</td></tr>
+</table>
+</div>
+</div>
+
+<h3>Two ideas worth explaining</h3>
+
+<div class="say">
+  <b>The gate is a ratchet, not a fixed target</b>
+  A build fails if the score drops more than 3 points below the last good one — and never
+  below a hard floor. A fixed target like "must score 80%" means inventing a number before
+  any measurement exists, and it gets lowered the first time it is inconvenient.
+</div>
+
+<div class="say">
+  <b>Safety checks are not negotiable</b>
+  Quality is a gradient, so it gets a ratchet. Leaking a phone number is not a gradient.
+  Every "must refuse" question must refuse, 100%, and that rule is locked in the schema
+  so it cannot be quietly turned down.
+</div>
+
+<p>The check I am proudest of: the validator <b>fails the build if the test set contains no
+PII, injection, off-topic or false-premise questions</b>. Left to habit, a test set drifts
+toward questions that pass — it scores 100%, goes green on every change, and tests nothing
+that matters. This makes it structural instead of a matter of discipline.</p>
+
+<div class="page-break"></div>
+
+<h2>6. Security</h2>
+
+<p><b>In one sentence:</b> defence in depth across five layers — no secrets in the repo,
+nothing but Caddy exposed to the internet, the gateway as the only door to the AI service,
+personal details blocked before they ever enter the chatbot, and no raw visitor data in
+the database.</p>
+
+<h3>Layer 1 — Secrets</h3>
+<ul>
+  <li><code>.env</code> is never committed; only <code>.env.example</code> is. Enforced in <code>.gitignore</code>.</li>
+  <li>The OpenAI key lives only in the VM's <code>.env</code>. GitHub holds only an SSH key and the VM address.</li>
+  <li><b>Nothing secret is ever named <code>VITE_*</code></b> — anything with that prefix is compiled into the browser bundle and is readable by anyone. Minifying does not hide it.</li>
+</ul>
+
+<h3>Layer 2 — Network (the real boundary)</h3>
+<p>Two Docker networks. Only Caddy publishes a port; the AI service and both databases sit
+on an internal network with <b>no route from the internet</b>. This is structural, not a
+setting that can be forgotten — even a serious bug in the AI service is not reachable from
+outside without first passing Caddy and the gateway.</p>
+
+<h3>Layer 3 — The edge</h3>
+<ul>
+  <li><b>Allowlist routing:</b> only <code>/health</code> and <code>/api/*</code> are proxied. Everything else is a flat 404, so <code>/admin</code> or <code>/.env</code> cannot even be probed.</li>
+  <li>Automatic HTTPS, HSTS, <code>nosniff</code>, <code>X-Frame-Options: DENY</code>; the server does not advertise what it runs.</li>
+  <li>Gateway (to build): rate limiting per visitor, length caps, response cache, CORS locked to my own domain, and a shared internal key so the AI service refuses anything that did not come through the gateway.</li>
+</ul>
+
+<h3>Layer 4 — Data and privacy</h3>
+<p><b>My phone and email can never reach the chatbot.</b> Two independent layers:</p>
+<ul>
+  <li>The content validator scans every ingestible string and <b>fails the build</b> on an email or phone pattern. Negative-tested: both faults were injected and both fired.</li>
+  <li>The ingestion pipeline structurally skips the contact block, so it is never read in the first place.</li>
+</ul>
+<p>And no raw data about visitors either:</p>
+<table class="avoid-break">
+  <tr><th style="width:34%">Instead of</th><th>Stored</th></tr>
+  <tr><td>IP address</td><td>a one-way hash of it</td></tr>
+  <tr><td>Full browser string</td><td>just the browser family</td></tr>
+  <tr><td>Keeping it forever</td><td>auto-deleted after 90 days, by the database itself</td></tr>
+</table>
+
+<div class="say">
+  <b>The point worth making</b>
+  A RAG chatbot has one threat the usual checklist misses: it can be <i>talked into</i>
+  saying things. That is why contact details are blocked at ingestion rather than by an
+  instruction in the prompt. <strong>You cannot talk a model out of revealing something it was
+  never given.</strong>
+</div>
+
+<h3>Layer 5 — Supply chain and containers</h3>
+<ul>
+  <li>Every image pinned to an exact version, never <code>latest</code>.</li>
+  <li>Every container runs as a non-root user.</li>
+  <li>Multi-stage builds, so no compilers ship in the production image.</li>
+  <li>Memory limits per service, so one runaway process cannot take the VM down.</li>
+  <li>Lockfiles everywhere — reproducible installs, no surprise upgrades.</li>
+</ul>
+
+<h2>7. Where the project stands</h2>
+
+<div class="two">
+<div>
+<h3 class="yes">Built and verified</h3>
+<ul>
+  <li>Monorepo structure and tooling</li>
+  <li>Docker stack, 6 services, two networks</li>
+  <li>Both databases with schemas and rules<br><span class="note">25 assertions passing</span></li>
+  <li>Content model and validation</li>
+  <li>Eval question set, schema and validator<br><span class="note">8 injected faults all caught</span></li>
+  <li>6 design docs and decision records</li>
+</ul>
+</div>
+<div>
+<h3 class="no">Not written yet</h3>
+<ul>
+  <li>All application code — no Python, no NestJS, no React</li>
+  <li>The eval harness itself</li>
+  <li>CI/CD workflows</li>
+  <li><b>My actual resume content</b></li>
+</ul>
+<p class="note">Deliberate: design first, then development. The foundation is poured and inspected; no walls are up yet.</p>
+</div>
+</div>
+
+<h2>8. Three things to say if asked</h2>
+
+<div class="say">
+  <b>1 · Network segmentation</b>
+  The AI service and databases have no route from the internet. Only one container
+  publishes a port. It is structural, not configuration.
+</div>
+<div class="say">
+  <b>2 · Personal details never enter the knowledge base</b>
+  Build-time validation plus structural exclusion — two independent layers, both tested.
+  Defence at ingestion, not in the prompt.
+</div>
+<div class="say">
+  <b>3 · Quality is measured, not assumed</b>
+  A graded test set with a ratchet gate, and safety checks that cannot be tuned down.
+  Built <i>before</i> the retrieval code, because otherwise tuning is guesswork.
+</div>
+
+<footer>
+AI Portfolio — Project Overview · Nikhunj Saraf · 20 November 2026 · prepared as a personal reference
+</footer>
+
+</body>
+</html>
