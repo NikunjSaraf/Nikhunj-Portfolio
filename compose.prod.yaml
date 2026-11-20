@@ -1,0 +1,67 @@
+# =============================================================================
+# Production overrides for the free ARM VM.
+#   docker compose -f compose.yaml -f compose.prod.yaml pull
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d
+#
+# No service publishes a host port except Caddy. The browser only ever reaches
+# Caddy, which terminates TLS and proxies to the gateway.
+# =============================================================================
+
+services:
+  mongo:
+    # Modest limits: the free tier VM has 24 GB RAM / 4 ARM cores shared.
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  ai-service:
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-nikhunj}/portfolio-ai-service:${IMAGE_TAG:-latest}
+    pull_policy: always
+    build: !reset null
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  gateway:
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-nikhunj}/portfolio-gateway:${IMAGE_TAG:-latest}
+    pull_policy: always
+    build: !reset null
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  ingest:
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-nikhunj}/portfolio-ai-service:${IMAGE_TAG:-latest}
+    build: !reset null
+
+  # Automatic HTTPS (Let's Encrypt) + reverse proxy. The only public entrypoint.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      WEB_ORIGIN: ${WEB_ORIGIN}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      gateway:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+    networks: [edge]
+
+volumes:
+  caddy-data:
+  caddy-config:

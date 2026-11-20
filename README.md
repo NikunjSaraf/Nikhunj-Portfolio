@@ -1,1 +1,101 @@
-# Nikhunj-Portfolio
+# Nikhunj Portfolio — AI-Powered Portfolio with RAG Chat
+
+A dark/futuristic 3D portfolio where visitors can **ask questions about me** and get
+grounded, cited answers streamed back in real time.
+
+`data/resume.json` is the single source of truth: the UI renders from it and the RAG
+pipeline ingests from it. Change that one file and both the site and the chatbot update.
+
+---
+
+## Architecture at a glance
+
+```
+Browser  ──  apps/web          React + Vite + TS, R3F, Framer Motion   → GitHub Pages (static)
+   │ HTTPS + SSE
+   ▼
+infra/caddy  ─ TLS termination + reverse proxy
+   │
+   ▼
+apps/gateway ──  NestJS BFF    auth, rate limit, cache, input guards, SSE relay
+   │ HTTP (internal)
+   ▼
+apps/ai-service ── FastAPI     ingest → hybrid retrieve → rerank → LLM → stream
+   │
+   ▼
+MongoDB (Atlas Vector Search)  chunks + embeddings + chat logs
+```
+
+Two languages on purpose: **Python owns all AI**, **TypeScript owns the edge** and shares
+types with the frontend via `packages/contracts`.
+
+Full detail: [`docs/`](./docs) — architecture, HLD, LLD, and ADRs.
+
+---
+
+## Repository layout
+
+```
+.
+├─ apps/
+│  ├─ web/            React + Vite + TypeScript frontend (static build)
+│  ├─ gateway/        NestJS BFF: the only service the browser talks to
+│  └─ ai-service/     FastAPI: ingestion, retrieval, generation (async)
+├─ packages/
+│  └─ contracts/      Shared TS types + Zod schemas (web ↔ gateway)
+├─ data/
+│  └─ resume.json     Single source of truth for all content
+├─ infra/
+│  ├─ caddy/          Caddyfile (automatic HTTPS, reverse proxy)
+│  └─ mongo/          Mongo init scripts + search index definitions
+├─ docs/              Architecture, HLD, LLD, ADR log
+├─ scripts/           Dev/ops helper scripts
+├─ .github/workflows/ CI and CD pipelines
+├─ compose.yaml       Base Compose stack
+├─ compose.dev.yaml   Local dev overrides (hot reload, exposed ports)
+└─ compose.prod.yaml  Production overrides (GHCR images, Caddy, no host ports)
+```
+
+---
+
+## Prerequisites
+
+| Tool   | Version | Notes                                    |
+| ------ | ------- | ---------------------------------------- |
+| Node   | 24.x    | `nvm use` (see `.nvmrc`)                 |
+| npm    | ≥ 10    | workspaces — no pnpm/yarn needed         |
+| Python | 3.12    | managed by `uv`, pinned per service      |
+| uv     | ≥ 0.5   | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| Docker | ≥ 24    | with Compose v2                          |
+
+---
+
+## Quick start
+
+```bash
+cp .env.example .env     # then fill in the secrets
+make install             # install JS + Python dependencies
+make up                  # start the full stack with hot reload
+```
+
+| URL                            | What                      |
+| ------------------------------ | ------------------------- |
+| http://localhost:5173          | Web app                   |
+| http://localhost:3000/health   | Gateway health            |
+| http://localhost:8000/docs     | AI service OpenAPI docs   |
+| mongodb://localhost:27017      | MongoDB                   |
+
+Run `make help` for every available target.
+
+---
+
+## Conventions
+
+- **Commits** — [Conventional Commits](https://www.conventionalcommits.org/),
+  enforced by commitlint. Scopes: `web`, `gateway`, `ai`, `contracts`, `infra`,
+  `ci`, `data`, `docs`, `deps`, `repo`.
+- **Branches** — `feat/…`, `fix/…`, `chore/…`, `docs/…`; `main` is protected.
+- **TypeScript** — strict mode, ESLint 9 flat config, Prettier.
+- **Python** — Ruff (lint + format), mypy strict, pytest.
+- **Secrets** — never committed. Local in `.env`; production in a `.env` on the VM;
+  CI in GitHub Secrets.

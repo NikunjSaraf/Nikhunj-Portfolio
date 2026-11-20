@@ -1,0 +1,154 @@
+# =============================================================================
+# Base stack — shared by dev and prod.
+#   dev : docker compose -f compose.yaml -f compose.dev.yaml up
+#   prod: docker compose -f compose.yaml -f compose.prod.yaml up -d
+# =============================================================================
+
+name: portfolio
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+x-restart: &default-restart
+  restart: unless-stopped
+
+services:
+  # ---------------------------------------------------------------------------
+  # MongoDB with local Atlas Search + Vector Search (same engine as Atlas M0).
+  # ---------------------------------------------------------------------------
+  mongo:
+    image: mongodb/mongodb-atlas-local:8.0
+    <<: [*default-restart]
+    logging: *default-logging
+    environment:
+      MONGODB_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGODB_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGODB_INITDB_DATABASE: ${MONGO_DB}
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks: [backend]
+
+  # ---------------------------------------------------------------------------
+  # Python AI service: ingestion, hybrid retrieval, generation. Never public.
+  # ---------------------------------------------------------------------------
+  ai-service:
+    build:
+      context: .
+      dockerfile: apps/ai-service/Dockerfile
+      target: runtime
+    <<: [*default-restart]
+    logging: *default-logging
+    environment:
+      APP_ENV: ${APP_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      MONGODB_URI: ${MONGODB_URI}
+      MONGO_DB: ${MONGO_DB}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL}
+      OPENAI_TIMEOUT_SECONDS: ${OPENAI_TIMEOUT_SECONDS}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS}
+      EMBEDDING_DEVICE: ${EMBEDDING_DEVICE}
+      HF_HOME: ${HF_HOME}
+      RETRIEVAL_TOP_K: ${RETRIEVAL_TOP_K}
+      RETRIEVAL_CANDIDATES: ${RETRIEVAL_CANDIDATES}
+      RETRIEVAL_MIN_SCORE: ${RETRIEVAL_MIN_SCORE}
+      RERANK_ENABLED: ${RERANK_ENABLED}
+      BREAKER_FAILURE_THRESHOLD: ${BREAKER_FAILURE_THRESHOLD}
+      BREAKER_RESET_SECONDS: ${BREAKER_RESET_SECONDS}
+    volumes:
+      # Model weights are large; cache them outside the image layer.
+      - model-cache:/models
+      - ./data:/app/data:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    networks: [backend]
+
+  # ---------------------------------------------------------------------------
+  # One-shot ingestion job. `docker compose run --rm ingest`
+  # ---------------------------------------------------------------------------
+  ingest:
+    build:
+      context: .
+      dockerfile: apps/ai-service/Dockerfile
+      target: runtime
+    profiles: [tools]
+    command: ['uv', 'run', 'python', '-m', 'portfolio_ai.ingest', '--source', '/app/data/resume.json']
+    environment:
+      APP_ENV: ${APP_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      MONGODB_URI: ${MONGODB_URI}
+      MONGO_DB: ${MONGO_DB}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS}
+      EMBEDDING_DEVICE: ${EMBEDDING_DEVICE}
+      HF_HOME: ${HF_HOME}
+    volumes:
+      - model-cache:/models
+      - ./data:/app/data:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [backend]
+
+  # ---------------------------------------------------------------------------
+  # NestJS gateway (BFF): the only service the browser is allowed to reach.
+  # ---------------------------------------------------------------------------
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+      target: runtime
+    <<: [*default-restart]
+    logging: *default-logging
+    environment:
+      NODE_ENV: ${APP_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      GATEWAY_PORT: ${GATEWAY_PORT}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      AI_SERVICE_URL: ${AI_SERVICE_URL}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      RATE_LIMIT_TTL_SECONDS: ${RATE_LIMIT_TTL_SECONDS}
+      RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS}
+      MAX_QUESTION_LENGTH: ${MAX_QUESTION_LENGTH}
+    depends_on:
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:'+(process.env.GATEWAY_PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [backend, edge]
+
+volumes:
+  mongo-data:
+  mongo-config:
+  model-cache:
+
+networks:
+  # Internal: mongo + ai-service + gateway. Not reachable from outside.
+  backend:
+    driver: bridge
+  # Public-facing: only caddy and gateway sit here.
+  edge:
+    driver: bridge

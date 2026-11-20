@@ -1,0 +1,46 @@
+{
+  "name": "nikhunj-portfolio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered portfolio with RAG chat. Monorepo: React web app, NestJS gateway, FastAPI AI service.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "apps/web",
+    "apps/gateway",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "dev:web": "npm run dev -w @portfolio/web",
+    "dev:gateway": "npm run dev -w @portfolio/gateway",
+    "build": "npm run build -w @portfolio/contracts && npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "ai": "npm run --prefix . ai:help",
+    "ai:help": "echo 'Python service: cd apps/ai-service && uv run ...'",
+    "prepare": "husky || true"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "19.6.1",
+    "@commitlint/config-conventional": "19.6.0",
+    "husky": "9.1.7",
+    "lint-staged": "15.4.3",
+    "prettier": "3.4.2",
+    "typescript": "5.7.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,json,md,yml,yaml}": "prettier --write",
+    "apps/ai-service/**/*.py": [
+      "sh -c 'cd apps/ai-service && uv run ruff format'",
+      "sh -c 'cd apps/ai-service && uv run ruff check --fix'"
+    ]
+  }
+}

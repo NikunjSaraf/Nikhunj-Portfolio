@@ -1,0 +1,53 @@
+# ---- dependencies ----
+node_modules/
+.pnpm-store/
+
+# ---- builds ----
+dist/
+build/
+out/
+*.tsbuildinfo
+.vite/
+
+# ---- python ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# ---- test / coverage (js) ----
+coverage/
+
+# ---- env & secrets ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+!infra/**/*.key.example
+secrets/
+
+# ---- local data ----
+.volumes/
+models/
+*.sqlite
+*.db
+
+# ---- editors / os ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+
+# ---- logs ----
+*.log
+npm-debug.log*
+logs/

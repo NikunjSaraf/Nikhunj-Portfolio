@@ -1,0 +1,69 @@
+# =============================================================================
+# Local development overrides: host ports, bind mounts, hot reload.
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build
+# =============================================================================
+
+services:
+  mongo:
+    ports:
+      - '27017:27017'
+
+  ai-service:
+    build:
+      target: development
+    command:
+      - uv
+      - run
+      - uvicorn
+      - portfolio_ai.main:app
+      - --host
+      - '0.0.0.0'
+      - --port
+      - '8000'
+      - --reload
+      - --reload-dir
+      - /app/src
+    ports:
+      - '8000:8000'
+    volumes:
+      - ./apps/ai-service/src:/app/src
+      - ./apps/ai-service/tests:/app/tests
+      - ./data:/app/data:ro
+      - model-cache:/models
+
+  gateway:
+    build:
+      target: development
+    command: ['npm', 'run', 'start:dev', '-w', '@portfolio/gateway']
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./apps/gateway/src:/app/apps/gateway/src
+      - ./packages/contracts/src:/app/packages/contracts/src
+    # In dev we don't block the gateway on the AI service being fully warm.
+    depends_on:
+      ai-service:
+        condition: service_started
+
+  # Vite dev server — dev only. In production the web app is a static build on
+  # GitHub Pages and is not part of this stack at all.
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: development
+    command: ['npm', 'run', 'dev', '-w', '@portfolio/web', '--', '--host', '0.0.0.0']
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+      VITE_SITE_URL: ${VITE_SITE_URL}
+    ports:
+      - '5173:5173'
+    volumes:
+      - ./apps/web/src:/app/apps/web/src
+      - ./apps/web/public:/app/apps/web/public
+      - ./apps/web/index.html:/app/apps/web/index.html
+      - ./packages/contracts/src:/app/packages/contracts/src
+      - ./data:/app/data:ro
+    depends_on:
+      - gateway
+    networks: [edge]

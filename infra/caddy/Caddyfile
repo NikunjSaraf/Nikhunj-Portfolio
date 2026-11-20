@@ -1,0 +1,52 @@
+# =============================================================================
+# Caddy — automatic HTTPS + reverse proxy to the gateway.
+# API_DOMAIN and WEB_ORIGIN come from the VM's .env via compose.
+# =============================================================================
+
+{
+	# Set this to a real address so Let's Encrypt can warn you before expiry.
+	email {$ACME_EMAIL:admin@example.com}
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Health check, unthrottled, so the CD pipeline can verify a deploy.
+	handle /health {
+		reverse_proxy gateway:3000
+	}
+
+	handle /api/* {
+		reverse_proxy gateway:3000 {
+			# Server-Sent Events must not be buffered or the stream stalls.
+			flush_interval -1
+			header_up X-Real-IP {remote_host}
+			transport http {
+				# Allow long-lived streaming responses.
+				response_header_timeout 120s
+				read_timeout 300s
+			}
+		}
+	}
+
+	# Anything else is not part of the API surface.
+	handle {
+		respond "Not found" 404
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
