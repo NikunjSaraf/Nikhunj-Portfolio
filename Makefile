@@ -64,9 +64,13 @@ indexes: ## Create/update MongoDB collections and search indexes
 ingest: ## Re-ingest data/resume.json into the vector store
 	$(COMPOSE_DEV) run --rm --no-deps ingest
 
+.PHONY: validate
+validate: ## Validate data/resume.json (schema, references, dates, contact leaks)
+	npm run validate:content
+
 # ---- quality ---------------------------------------------------------------
 .PHONY: lint
-lint: ## Lint everything
+lint: validate ## Lint everything and validate content
 	npm run lint
 	cd $(AI) && uv run ruff check . && uv run ruff format --check .
 

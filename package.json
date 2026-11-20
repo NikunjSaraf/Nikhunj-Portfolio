@@ -24,13 +24,14 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "ai": "npm run --prefix . ai:help",
-    "ai:help": "echo 'Python service: cd apps/ai-service && uv run ...'",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "validate:content": "node scripts/validate-content.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "19.6.1",
     "@commitlint/config-conventional": "19.6.0",
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
     "husky": "9.1.7",
     "lint-staged": "15.4.3",
     "prettier": "3.4.2",

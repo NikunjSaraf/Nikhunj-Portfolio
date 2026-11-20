@@ -29,7 +29,9 @@ MongoDB (Atlas Vector Search)  chunks + embeddings + chat logs
 Two languages on purpose: **Python owns all AI**, **TypeScript owns the edge** and shares
 types with the frontend via `packages/contracts`.
 
-Full detail: [`docs/`](./docs) — architecture, HLD, LLD, and ADRs.
+Full detail: [`docs/`](./docs) — architecture, HLD, LLD, ADRs, and the
+[data model](./docs/04-data-model.md), which is the contract the ingestion and
+retrieval code is written against.
 
 ---
 
@@ -44,12 +46,14 @@ Full detail: [`docs/`](./docs) — architecture, HLD, LLD, and ADRs.
 ├─ packages/
 │  └─ contracts/      Shared TS types + Zod schemas (web ↔ gateway)
 ├─ data/
-│  └─ resume.json     Single source of truth for all content
+│  ├─ resume.json         Single source of truth for all content
+│  ├─ resume.schema.json  JSON Schema for the above
+│  └─ resume.example.json Fully worked example of every field
 ├─ infra/
 │  ├─ caddy/          Caddyfile (automatic HTTPS, reverse proxy)
 │  └─ mongo/          Mongo init scripts + search index definitions
 ├─ docs/              Architecture, HLD, LLD, ADR log
-├─ scripts/           Dev/ops helper scripts
+├─ scripts/           Dev/ops helper scripts (incl. content validation)
 ├─ .github/workflows/ CI and CD pipelines
 ├─ compose.yaml       Base Compose stack
 ├─ compose.dev.yaml   Local dev overrides (hot reload, exposed ports)

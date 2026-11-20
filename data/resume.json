@@ -1,0 +1,25 @@
+{
+  "$schema": "./resume.schema.json",
+  "version": 1,
+  "updatedAt": "2026-11-20",
+
+  "profile": {
+    "name": "Nikhunj Saraf",
+    "headline": "TODO: one line, max 140 characters",
+    "summary": "TODO: two to four sentences. What you do and what you care about.",
+    "story": "TODO: the long-form narrative. This field carries more RAG weight than anything else in the file.",
+    "location": "TODO",
+    "availability": "open-to-offers",
+    "links": [],
+    "contact": {}
+  },
+
+  "experience": [],
+  "projects": [],
+  "skills": [],
+  "education": [],
+  "publications": [],
+  "awards": [],
+  "certifications": [],
+  "faq": []
+}

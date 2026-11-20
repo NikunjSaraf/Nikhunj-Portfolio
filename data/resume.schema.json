@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nikhunj.dev/schemas/resume.schema.json",
+  "title": "Portfolio Content Model",
+  "description": "Single source of truth for the portfolio. The web app renders from this file and the RAG pipeline ingests from it. Adding content here is the only way to teach the chatbot something new.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "updatedAt", "profile"],
+
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Relative path to this schema, so editors give you autocomplete."
+    },
+
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Bump on every meaningful content change. Recorded on every chunk and every ingest run so you can tell which content version produced an answer."
+    },
+
+    "updatedAt": {
+      "$ref": "#/$defs/isoDate",
+      "description": "Date of the last edit. Rendered in the UI footer."
+    },
+
+    "profile": { "$ref": "#/$defs/profile" },
+
+    "experience": {
+      "type": "array",
+      "description": "Paid roles, newest first.",
+      "items": { "$ref": "#/$defs/experienceItem" }
+    },
+
+    "projects": {
+      "type": "array",
+      "description": "Things you built. Personal, open source, or work projects worth their own entry.",
+      "items": { "$ref": "#/$defs/projectItem" }
+    },
+
+    "skills": {
+      "type": "array",
+      "description": "Deliberately a FLAT list with a category on each entry, not a nested map. Each skill becomes an addressable item that can carry its own `context`, which is what makes skill questions answerable instead of keyword soup.",
+      "items": { "$ref": "#/$defs/skillItem" }
+    },
+
+    "education": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/educationItem" }
+    },
+
+    "publications": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/publicationItem" }
+    },
+
+    "awards": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/awardItem" }
+    },
+
+    "certifications": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/certificationItem" }
+    },
+
+    "faq": {
+      "type": "array",
+      "description": "Curated answers to the questions you expect most. These are ingested like any other content, but marked `isCurated` so the answer tier can return them verbatim when the LLM is unavailable. This IS tier 3 of the degradation strategy.",
+      "items": { "$ref": "#/$defs/faqItem" }
+    }
+  },
+
+  "$defs": {
+    "isoDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+      "description": "YYYY-MM-DD"
+    },
+
+    "yearMonth": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+      "description": "YYYY-MM. Day precision is noise on a resume."
+    },
+
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "minLength": 2,
+      "maxLength": 64,
+      "description": "Stable, human-readable identifier. It is the provenance key for every chunk derived from this item and the anchor the UI scrolls to, so NEVER change one after it ships — a changed id looks like a delete plus an insert to the ingester."
+    },
+
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "url"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+        "kind": {
+          "type": "string",
+          "enum": ["repo", "live", "docs", "article", "paper", "video", "social", "other"],
+          "description": "Drives which icon the UI renders."
+        }
+      }
+    },
+
+    "prose": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "Free-form paragraphs. Long values are split into overlapping chunks at ingest time."
+    },
+
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "headline", "summary"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "headline": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "One line. The hero text."
+        },
+        "summary": {
+          "$ref": "#/$defs/prose",
+          "description": "The short professional summary. Rendered in the hero and ingested."
+        },
+        "story": {
+          "$ref": "#/$defs/prose",
+          "description": "The long-form 'who I am and what I care about' narrative. Not necessarily rendered in full, but heavily used by RAG — this is what lets the bot answer 'what kind of engineer is he?' rather than reciting job titles."
+        },
+        "location": { "type": "string", "maxLength": 80 },
+        "availability": {
+          "type": "string",
+          "enum": ["open-to-work", "open-to-offers", "not-looking"],
+          "description": "Rendered as a status pill; also lets the bot answer 'is he available?' truthfully."
+        },
+        "yearsOfExperience": { "type": "number", "minimum": 0, "maximum": 60 },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "proficiency"],
+            "properties": {
+              "name": { "type": "string" },
+              "proficiency": {
+                "type": "string",
+                "enum": ["native", "fluent", "professional", "conversational", "basic"]
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "description": "Public profiles: GitHub, LinkedIn, blog. These ARE ingested — they are useful answers.",
+          "items": { "$ref": "#/$defs/link" }
+        },
+        "contact": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "RAG-EXCLUDED. The ingester's allowlist deliberately skips `profile.contact`, so no chunk ever contains your email or phone and the model cannot recite them. The web app renders these directly from this file — it never asks the API for them.",
+          "properties": {
+            "email": { "type": "string", "format": "email" },
+            "phone": { "type": "string", "maxLength": 32 },
+            "preferredChannel": { "type": "string", "enum": ["email", "linkedin", "form"] }
+          }
+        }
+      }
+    },
+
+    "experienceItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "company", "role", "startDate", "summary"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "company": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "minLength": 1 },
+        "employmentType": {
+          "type": "string",
+          "enum": ["full-time", "part-time", "contract", "internship", "freelance"]
+        },
+        "location": { "type": "string", "maxLength": 80 },
+        "workMode": { "type": "string", "enum": ["onsite", "hybrid", "remote"] },
+        "startDate": { "$ref": "#/$defs/yearMonth" },
+        "endDate": {
+          "oneOf": [{ "$ref": "#/$defs/yearMonth" }, { "type": "null" }],
+          "description": "null means current. Do not use a sentinel date."
+        },
+        "summary": {
+          "$ref": "#/$defs/prose",
+          "description": "What the role was. 2-4 sentences."
+        },
+        "story": {
+          "$ref": "#/$defs/prose",
+          "description": "The WHY behind the work: the problem, the constraints, the trade-offs you made, what you'd do differently. This single field does more for answer quality than every bullet point combined — bullets state outcomes, stories explain reasoning, and 'tell me about a hard technical decision he made' is only answerable from here."
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Achievement bullets. Quantified where you honestly can.",
+          "items": { "type": "string", "minLength": 1, "maxLength": 400 }
+        },
+        "skills": {
+          "type": "array",
+          "description": "Skill ids used in this role. Must match an entry in the top-level `skills` array — CI validates this.",
+          "items": { "$ref": "#/$defs/slug" }
+        },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/link" } }
+      }
+    },
+
+    "projectItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "tagline", "summary"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string", "minLength": 1 },
+        "tagline": { "type": "string", "maxLength": 120, "description": "One line for the card." },
+        "summary": { "$ref": "#/$defs/prose" },
+        "story": {
+          "$ref": "#/$defs/prose",
+          "description": "Same role as on experience: the problem, the approach, the trade-offs."
+        },
+        "role": { "type": "string", "maxLength": 80, "description": "e.g. 'solo', 'tech lead', 'backend'." },
+        "startDate": { "$ref": "#/$defs/yearMonth" },
+        "endDate": { "oneOf": [{ "$ref": "#/$defs/yearMonth" }, { "type": "null" }] },
+        "status": {
+          "type": "string",
+          "enum": ["active", "shipped", "archived", "prototype"]
+        },
+        "featured": {
+          "type": "boolean",
+          "default": false,
+          "description": "Promotes it in the UI. Does not affect retrieval ranking."
+        },
+        "highlights": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 400 }
+        },
+        "skills": { "type": "array", "items": { "$ref": "#/$defs/slug" } },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/link" } },
+        "media": {
+          "type": "array",
+          "description": "Screenshots or clips. Paths are relative to the web app's public/ folder.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["src", "alt"],
+            "properties": {
+              "src": { "type": "string" },
+              "alt": { "type": "string", "minLength": 1 },
+              "kind": { "type": "string", "enum": ["image", "video"], "default": "image" }
+            }
+          }
+        }
+      }
+    },
+
+    "skillItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "category"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string", "minLength": 1, "description": "Display name, e.g. 'FastAPI'." },
+        "category": {
+          "type": "string",
+          "enum": [
+            "language",
+            "framework",
+            "ai-ml",
+            "database",
+            "infrastructure",
+            "tooling",
+            "practice",
+            "soft-skill"
+          ]
+        },
+        "level": {
+          "type": "string",
+          "enum": ["expert", "advanced", "proficient", "familiar"],
+          "description": "Be honest. The bot will repeat this, and inflating it is the fastest way to fail an interview it got you."
+        },
+        "yearsOfExperience": { "type": "number", "minimum": 0, "maximum": 60 },
+        "context": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Where and how you actually used it. 'Built the async retrieval layer for X with it' beats a bare name by a mile at retrieval time."
+        },
+        "featured": { "type": "boolean", "default": false }
+      }
+    },
+
+    "educationItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "institution", "degree", "startDate"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "institution": { "type": "string", "minLength": 1 },
+        "degree": { "type": "string", "minLength": 1 },
+        "field": { "type": "string" },
+        "location": { "type": "string", "maxLength": 80 },
+        "startDate": { "$ref": "#/$defs/yearMonth" },
+        "endDate": { "oneOf": [{ "$ref": "#/$defs/yearMonth" }, { "type": "null" }] },
+        "grade": { "type": "string", "maxLength": 40 },
+        "highlights": { "type": "array", "items": { "type": "string", "maxLength": 400 } }
+      }
+    },
+
+    "publicationItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "date"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "title": { "type": "string", "minLength": 1 },
+        "type": {
+          "type": "string",
+          "enum": ["journal", "conference", "preprint", "patent", "article", "thesis"]
+        },
+        "venue": { "type": "string", "description": "Journal, conference or publisher." },
+        "date": { "$ref": "#/$defs/yearMonth" },
+        "authors": { "type": "array", "items": { "type": "string" } },
+        "abstract": {
+          "$ref": "#/$defs/prose",
+          "description": "Ingested. A paper's abstract is dense, high-signal retrieval material."
+        },
+        "doi": { "type": "string" },
+        "citations": { "type": "integer", "minimum": 0 },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/link" } }
+      }
+    },
+
+    "awardItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "date"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "title": { "type": "string", "minLength": 1 },
+        "issuer": { "type": "string" },
+        "date": { "$ref": "#/$defs/yearMonth" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/link" } }
+      }
+    },
+
+    "certificationItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "issuer", "issuedAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string", "minLength": 1 },
+        "issuer": { "type": "string", "minLength": 1 },
+        "issuedAt": { "$ref": "#/$defs/yearMonth" },
+        "expiresAt": { "oneOf": [{ "$ref": "#/$defs/yearMonth" }, { "type": "null" }] },
+        "credentialId": { "type": "string" },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/link" } }
+      }
+    },
+
+    "faqItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "question", "answer"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "question": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "answer": {
+          "$ref": "#/$defs/prose",
+          "description": "Written in YOUR voice, first person. When the LLM is down this text is shown verbatim, so it has to read like a finished answer, not like notes."
+        },
+        "variants": {
+          "type": "array",
+          "description": "Other phrasings of the same question. Each is embedded separately and points at the same answer, which is a cheap, large win for recall.",
+          "items": { "type": "string", "minLength": 5, "maxLength": 300 }
+        },
+        "tags": { "type": "array", "items": { "$ref": "#/$defs/slug" } }
+      }
+    }
+  }
+}

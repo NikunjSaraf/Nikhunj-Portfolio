@@ -1,0 +1,180 @@
+{
+  "$schema": "./resume.schema.json",
+  "version": 1,
+  "updatedAt": "2026-11-20",
+
+  "profile": {
+    "name": "Example Engineer",
+    "headline": "Backend engineer building async AI systems",
+    "summary": "I build retrieval and inference systems in Python, and I care most about the boring parts: observability, graceful degradation, and keeping latency honest under load.",
+    "story": "I started out writing CRUD services and got pulled into search almost by accident, when a product I owned needed to answer questions over a few million documents and the off-the-shelf answer was too slow and too expensive. That project taught me the thing I now organise my work around: in an AI system, the model is rarely the bottleneck and almost never the thing that breaks. Retrieval quality, cold starts, timeouts, and the fallback path are what decide whether a user sees something useful. I like owning a system end to end for that reason, and I like writing down the trade-offs so the next person does not have to re-derive them.",
+    "location": "Bengaluru, India",
+    "availability": "open-to-offers",
+    "yearsOfExperience": 4,
+    "languages": [
+      { "name": "English", "proficiency": "professional" },
+      { "name": "Hindi", "proficiency": "native" }
+    ],
+    "links": [
+      { "label": "GitHub", "url": "https://github.com/example", "kind": "social" },
+      { "label": "LinkedIn", "url": "https://linkedin.com/in/example", "kind": "social" }
+    ],
+    "contact": {
+      "email": "hello@example.com",
+      "phone": "+91 00000 00000",
+      "preferredChannel": "email"
+    }
+  },
+
+  "experience": [
+    {
+      "id": "northwind-labs-senior-backend",
+      "company": "Northwind Labs",
+      "role": "Senior Backend Engineer",
+      "employmentType": "full-time",
+      "location": "Bengaluru, India",
+      "workMode": "hybrid",
+      "startDate": "2024-03",
+      "endDate": null,
+      "summary": "Own the document-intelligence service: ingestion, hybrid retrieval and answer generation over roughly 4M customer documents, serving around 300 requests per minute at peak.",
+      "story": "The service I inherited called a hosted embedding API on every single query, which meant our p99 was pinned to someone else's latency and our bill scaled with traffic rather than with content. I moved embeddings to a local quantised model behind a warm pool, which cut p99 from 2.1s to 340ms and took the monthly inference spend down by about 70%. The trade-off I accepted was real: a smaller local model lost us two or three points of recall@5 against the hosted one. I bought most of it back with a reranking pass over a wider candidate set, which is cheap because it only runs on 100 candidates rather than the whole corpus. If I were starting again I would have built the offline evaluation harness in week one instead of week six — without it I was arguing about retrieval quality from anecdotes, and I could not prove the reranker had paid for itself until I had numbers.",
+      "highlights": [
+        "Cut p99 query latency from 2.1s to 340ms by replacing a hosted embedding API with a local quantised model behind a warm pool.",
+        "Reduced monthly inference spend by ~70% while holding recall@5 within 1 point via a reranking pass over 100 candidates.",
+        "Built an offline evaluation harness of 180 labelled questions that now gates every retrieval change in CI.",
+        "Introduced a circuit breaker and retrieval-only fallback, taking user-visible generation errors from ~0.4% of requests to zero."
+      ],
+      "skills": ["python", "fastapi", "mongodb", "vector-search", "docker"],
+      "links": [{ "label": "Engineering blog post", "url": "https://example.com/blog/retrieval", "kind": "article" }]
+    },
+    {
+      "id": "acme-data-backend",
+      "company": "Acme Data",
+      "role": "Backend Engineer",
+      "employmentType": "full-time",
+      "location": "Remote",
+      "workMode": "remote",
+      "startDate": "2022-07",
+      "endDate": "2024-02",
+      "summary": "Built and operated the ingestion pipeline feeding the analytics product: around 40 connectors, roughly 2TB/day.",
+      "story": "Most of what I learned here was about failure, not throughput. Connectors fail in ways you cannot test for — a vendor silently changes a date format, a tenant's credentials expire at 3am, a retry storm takes down the thing you were retrying against. I rewrote the scheduler around idempotent, content-addressed batches so a replay was always safe, which meant on-call stopped being archaeology. The thing I got wrong was over-indexing on Airflow early: we spent two months fitting our model to its DAG abstraction before admitting the job graph was dynamic and did not belong there.",
+      "highlights": [
+        "Rewrote the batch scheduler around idempotent, content-addressed units, making replays safe and cutting on-call pages by about half.",
+        "Added per-tenant backpressure that stopped one noisy tenant from starving the shared worker pool."
+      ],
+      "skills": ["python", "postgresql", "docker", "system-design"]
+    }
+  ],
+
+  "projects": [
+    {
+      "id": "ai-portfolio",
+      "name": "AI Portfolio",
+      "tagline": "A portfolio that answers questions about me",
+      "summary": "A dark, 3D portfolio with a RAG chat over my own content. React and Three.js on the front, a NestJS gateway, and an async FastAPI service doing hybrid retrieval over MongoDB Atlas Vector Search.",
+      "story": "The interesting constraint was cost: the whole thing had to run on free infrastructure and keep working after my LLM credits ran out. That pushed every design decision. Embeddings run locally so retrieval never depends on a paid API, and generation sits behind a circuit breaker that falls back to showing the best-matching sections with a friendly line rather than an error. The two-language split — Python for AI, TypeScript at the edge — is more than a portfolio strictly needs, and I decided that deliberately and wrote the trade-off down in an ADR rather than pretending it was free.",
+      "role": "solo",
+      "startDate": "2026-10",
+      "endDate": null,
+      "status": "active",
+      "featured": true,
+      "highlights": [
+        "Local embeddings mean search keeps working with zero API budget.",
+        "Three-tier answer degradation: LLM prose, retrieval-only, then curated answers.",
+        "One resume.json drives both the UI and the vector store; a push re-ingests only changed chunks."
+      ],
+      "skills": ["python", "fastapi", "typescript", "react", "mongodb", "docker"],
+      "links": [
+        { "label": "Source", "url": "https://github.com/example/portfolio", "kind": "repo" },
+        { "label": "Live", "url": "https://example.dev", "kind": "live" }
+      ],
+      "media": [{ "src": "/media/portfolio-hero.webp", "alt": "Portfolio landing page with 3D hero", "kind": "image" }]
+    }
+  ],
+
+  "skills": [
+    { "id": "python", "name": "Python", "category": "language", "level": "expert", "yearsOfExperience": 5, "context": "Primary language for four years of backend and AI work. Comfortable with asyncio, and I reach for it by default for anything retrieval- or data-shaped.", "featured": true },
+    { "id": "typescript", "name": "TypeScript", "category": "language", "level": "proficient", "yearsOfExperience": 3, "context": "Used for API gateways and React frontends. I lean on strict mode and shared type packages to keep client and server honest." },
+    { "id": "fastapi", "name": "FastAPI", "category": "framework", "level": "advanced", "yearsOfExperience": 3, "context": "Built three production async services with it, including SSE streaming endpoints and dependency-injected settings.", "featured": true },
+    { "id": "react", "name": "React", "category": "framework", "level": "proficient", "yearsOfExperience": 3, "context": "Mostly data-dense interfaces and streaming chat UIs; comfortable with hooks, suspense and Three.js via React Three Fiber." },
+    { "id": "mongodb", "name": "MongoDB", "category": "database", "level": "advanced", "yearsOfExperience": 3, "context": "Used Atlas Vector Search to hold embeddings, documents and logs in one store rather than running a separate vector database.", "featured": true },
+    { "id": "postgresql", "name": "PostgreSQL", "category": "database", "level": "proficient", "yearsOfExperience": 4, "context": "Default relational choice; comfortable with query plans, partial indexes and partitioning for time-series tables." },
+    { "id": "vector-search", "name": "Vector Search & RAG", "category": "ai-ml", "level": "advanced", "yearsOfExperience": 2, "context": "Hybrid retrieval with reciprocal rank fusion, cross-encoder reranking, and offline evaluation harnesses that gate changes in CI.", "featured": true },
+    { "id": "docker", "name": "Docker & Compose", "category": "infrastructure", "level": "advanced", "yearsOfExperience": 4, "context": "Multi-stage builds, cache mounts, healthcheck-gated startup ordering, and multi-arch builds for ARM hosts." },
+    { "id": "system-design", "name": "System Design", "category": "practice", "level": "advanced", "context": "I write ADRs for anything with a real trade-off, including the ones where the simpler option was rejected on purpose." }
+  ],
+
+  "education": [
+    {
+      "id": "bits-pilani-btech",
+      "institution": "Example Institute of Technology",
+      "degree": "B.Tech",
+      "field": "Computer Science",
+      "location": "India",
+      "startDate": "2018-08",
+      "endDate": "2022-05",
+      "grade": "8.6 / 10",
+      "highlights": ["Final-year thesis on approximate nearest-neighbour search for low-memory devices."]
+    }
+  ],
+
+  "publications": [
+    {
+      "id": "ann-low-memory",
+      "title": "Approximate Nearest-Neighbour Search Under Tight Memory Budgets",
+      "type": "conference",
+      "venue": "Example Conference on Information Retrieval",
+      "date": "2023-06",
+      "authors": ["Example Engineer", "A. Co-author"],
+      "abstract": "We study product-quantisation variants for ANN search where the index must fit in under 256MB of RAM, and show that a two-stage coarse-then-rerank design holds recall@10 within 3% of an exhaustive baseline at a twelfth of the memory footprint.",
+      "doi": "10.0000/example.2023.0001",
+      "citations": 7,
+      "links": [{ "label": "Paper", "url": "https://example.com/paper.pdf", "kind": "paper" }]
+    }
+  ],
+
+  "awards": [
+    {
+      "id": "northwind-engineering-award-2025",
+      "title": "Engineering Excellence Award",
+      "issuer": "Northwind Labs",
+      "date": "2025-12",
+      "description": "Awarded for the retrieval latency and cost work on the document-intelligence service."
+    }
+  ],
+
+  "certifications": [
+    {
+      "id": "mongodb-associate-developer",
+      "name": "MongoDB Associate Developer",
+      "issuer": "MongoDB",
+      "issuedAt": "2025-04",
+      "expiresAt": null,
+      "credentialId": "EXAMPLE-0000"
+    }
+  ],
+
+  "faq": [
+    {
+      "id": "what-are-you-looking-for",
+      "question": "What kind of role are you looking for?",
+      "answer": "I'm looking for backend or AI-platform work where I own a system end to end — ideally something with real retrieval or inference in the path, because that's where I'm strongest and where I most enjoy the debugging. I care more about the problem being genuinely hard than about the title.",
+      "variants": ["Are you open to new opportunities?", "What's your ideal next job?", "What roles interest you?"],
+      "tags": ["hiring"]
+    },
+    {
+      "id": "biggest-technical-challenge",
+      "question": "What's the hardest technical problem you've solved?",
+      "answer": "Taking a retrieval service from a 2.1 second p99 to 340ms without blowing up answer quality. The easy part was moving embeddings local; the hard part was proving I hadn't made retrieval worse, which forced me to build a labelled evaluation set before I could ship with any confidence. It taught me that in AI systems the measurement harness is the feature.",
+      "variants": ["Tell me about a hard problem you solved.", "What are you most proud of technically?"],
+      "tags": ["interview"]
+    },
+    {
+      "id": "why-two-languages",
+      "question": "Why did you build this site with both Python and TypeScript?",
+      "answer": "Honestly? It's more than a portfolio needs, and I decided that on purpose. Python owns everything AI because that's where the ecosystem and my strength are; the TypeScript gateway handles streaming, rate limiting and shares types with the React app. The cost is two toolchains and an extra network hop, and I wrote that cost down in an ADR rather than pretending the split was free.",
+      "variants": ["Why not just use one language?", "Isn't this over-engineered?"],
+      "tags": ["architecture"]
+    }
+  ]
+}
