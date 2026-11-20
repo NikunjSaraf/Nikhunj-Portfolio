@@ -216,16 +216,39 @@ ensureSearchIndex('chunks', 'chunks_text', 'search', {
   mappings: {
     dynamic: false,
     fields: {
-      text: [
-        { type: 'string', analyzer: 'lucene.english', searchAnalyzer: 'lucene.english' },
-        // A second, unstemmed mapping so exact product names still match.
-        { type: 'string', analyzer: 'lucene.standard', multi: { exact: { type: 'string', analyzer: 'lucene.keyword' } } },
-      ],
-      'metadata.title': { type: 'string', analyzer: 'lucene.english' },
-      'metadata.subtitle': { type: 'string', analyzer: 'lucene.english' },
-      'metadata.skills': { type: 'string', analyzer: 'lucene.keyword' },
-      'metadata.tags': { type: 'string', analyzer: 'lucene.keyword' },
+      // One primary analyzer plus a `multi` alternate. Two entries of the SAME
+      // type in an array are rejected outright ("field contained multiple
+      // [string] type definitions") — `multi` is how you index one field two
+      // ways. Primary is stemmed (recall: "engineering" matches "engineer");
+      // the `exact` multi is unstemmed (precision: "Atlas" must not match
+      // "atlases"). Query it as: path: { value: 'text', multi: 'exact' }.
+      text: {
+        type: 'string',
+        analyzer: 'lucene.english',
+        multi: { exact: { type: 'string', analyzer: 'lucene.standard' } },
+      },
       section: { type: 'token' },
+
+      // Nested fields MUST be mapped as a `document`. Dotted keys such as
+      // "metadata.title" are accepted without error under `dynamic: false`
+      // and then silently never match anything — verified the hard way; see
+      // scripts/smoke-schema.js, which exists to catch exactly this.
+      metadata: {
+        type: 'document',
+        fields: {
+          title: { type: 'string', analyzer: 'lucene.english' },
+          subtitle: { type: 'string', analyzer: 'lucene.english' },
+
+          // lucene.standard, NOT lucene.keyword. The keyword analyzer emits the
+          // entire value as one token on BOTH sides, so the query "Does he know
+          // FastAPI?" becomes a single token that can never match the stored
+          // token "fastapi" — and it is case-sensitive besides. Standard
+          // lowercases and tokenises, so "FastAPI" in a sentence matches the
+          // skill id `fastapi`, and "vector search" matches `vector-search`.
+          skills: { type: 'string', analyzer: 'lucene.standard' },
+          tags: { type: 'string', analyzer: 'lucene.standard' },
+        },
+      },
     },
   },
 });

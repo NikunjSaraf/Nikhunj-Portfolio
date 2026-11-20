@@ -329,7 +329,14 @@ fused = reciprocal_rank_fusion(vector_hits, text_hits, k=60)
 **Lexical half** — exact terms, which embeddings are worst at. A visitor asking
 "does he know Kubernetes?" wants a literal match, and `metadata.title` is boosted
 because a hit on a job title or project name is a stronger signal than a hit in
-body prose:
+body prose.
+
+`text` is indexed twice through `multi`: the primary mapping uses
+`lucene.english` (stemmed, so "engineering" matches "engineer") and the `exact`
+multi uses `lucene.standard` (unstemmed, so "Atlas" does not match "atlases").
+Querying both and letting the stronger signal win costs one extra clause. Note
+that two mappings of the *same type* in an array are rejected by the server —
+`multi` is the only way to index one field two ways:
 
 ```js
 [
@@ -338,6 +345,8 @@ body prose:
       compound: {
         should: [
           { text: { query: q, path: 'text' } },
+          { text: { query: q, path: { value: 'text', multi: 'exact' },
+                    score: { boost: { value: 1.3 } } } },
           { text: { query: q, path: 'metadata.title',  score: { boost: { value: 2.0 } } } },
           { text: { query: q, path: 'metadata.skills', score: { boost: { value: 1.5 } } } }
         ],
@@ -356,6 +365,36 @@ body prose:
 score(d) = Σ  1 / (k + rank_i(d))
          over each result list i that contains d
 ```
+
+### Three Atlas Search traps, all found by the smoke test
+
+The lexical index definition looks obvious and has three ways to fail silently.
+Every one of these was hit while building
+[`infra/mongo/init/01-indexes.js`](../infra/mongo/init/01-indexes.js), and
+[`scripts/smoke-schema.js`](../scripts/smoke-schema.js) now guards all three.
+
+1. **Nested fields must be mapped as a `document`.** Writing
+   `"metadata.title": { type: 'string' }` at the top level of `mappings.fields`
+   under `dynamic: false` is accepted without error — and then matches nothing,
+   ever. The dotted key is simply ignored. `metadata` has to be
+   `{ type: 'document', fields: { title: … } }`.
+
+2. **Two mappings of the same type in an array are rejected.** The server
+   answers `field contained multiple [string] type definitions`. `multi` is the
+   only way to index one field two ways. This one at least fails loudly.
+
+3. **`lucene.keyword` is the wrong analyzer for `metadata.skills`.** It emits the
+   whole value as a single token on *both* sides, so the query
+   `"Does he know FastAPI?"` becomes one token that can never match the stored
+   token `fastapi` — and it is case-sensitive besides. `lucene.standard`
+   lowercases and tokenises, so "FastAPI" in a sentence matches the skill id
+   `fastapi`, and "vector search" matches `vector-search`.
+
+Trap 3 is the dangerous one: the clause does not error, it just never
+contributes. You would ship a "hybrid" retriever whose skill boost silently
+never fires, and only notice as slightly worse answers.
+
+### Why RRF
 
 RRF uses **ranks, not scores**, which is the entire point: `$vectorSearchScore`
 (cosine, 0–1) and `$searchScore` (Lucene BM25, unbounded) are not on the same

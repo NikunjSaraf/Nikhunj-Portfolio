@@ -55,10 +55,8 @@ sh: ## Open a shell in a service (SERVICE=ai-service)
 
 # ---- data ------------------------------------------------------------------
 .PHONY: indexes
-indexes: ## Create/update MongoDB collections and search indexes
-	$(COMPOSE_DEV) exec -T mongo mongosh --quiet \
-	  -u "$$MONGO_ROOT_USERNAME" -p "$$MONGO_ROOT_PASSWORD" --authenticationDatabase admin \
-	  < infra/mongo/init/01-indexes.js
+indexes: ## Create/update MongoDB collections and search indexes, then wait until queryable
+	scripts/apply-schema.sh
 
 .PHONY: ingest
 ingest: ## Re-ingest data/resume.json into the vector store
@@ -67,6 +65,10 @@ ingest: ## Re-ingest data/resume.json into the vector store
 .PHONY: validate
 validate: ## Validate data/resume.json (schema, references, dates, contact leaks)
 	npm run validate:content
+
+.PHONY: smoke
+smoke: ## Prove the Mongo validators and both search indexes actually work
+	scripts/smoke-schema.sh
 
 # ---- quality ---------------------------------------------------------------
 .PHONY: lint
