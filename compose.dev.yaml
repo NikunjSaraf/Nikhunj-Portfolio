@@ -8,6 +8,13 @@ services:
     ports:
       - '27017:27017'
 
+  qdrant:
+    ports:
+      # 6333 REST + the web dashboard at http://localhost:6333/dashboard
+      - '6333:6333'
+      # 6334 gRPC — the Python client uses this; noticeably faster for upserts.
+      - '6334:6334'
+
   ai-service:
     build:
       target: development

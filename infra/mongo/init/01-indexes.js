@@ -9,9 +9,12 @@
  * existing indexes are left alone, and search index definitions are updated in
  * place when they differ.
  *
- * Requires the mongodb/mongodb-atlas-local image (or Atlas). The plain `mongo`
- * image has no $search / $vectorSearch and the createSearchIndex calls below
- * will fail against it — that failure is the intended signal, not a bug.
+ * Runs against the plain `mongo` image. Retrieval lives in Qdrant (ADR-0005),
+ * so this database needs no Atlas Search and no vector index — it is the
+ * system of record, not the query engine.
+ *
+ * `chunks` still stores `embedding`. That is deliberate: it makes Qdrant a
+ * disposable derived index that can be rebuilt with zero embedding calls.
  * ========================================================================== */
 
 const DB_NAME = process.env.MONGO_DB || 'portfolio';
@@ -46,25 +49,6 @@ function ensureIndex(collection, keys, options) {
   print(`  = index               ${collection}.${options.name}`);
 }
 
-function ensureSearchIndex(collection, name, type, definition) {
-  const coll = db.getCollection(collection);
-  let existing = [];
-  try {
-    existing = coll.aggregate([{ $listSearchIndexes: { name } }]).toArray();
-  } catch (e) {
-    print(`  ! $listSearchIndexes failed on ${collection}: ${e.message}`);
-    print(`    This server does not support Atlas Search. Use mongodb/mongodb-atlas-local.`);
-    throw e;
-  }
-
-  if (existing.length === 0) {
-    coll.createSearchIndex(name, type, definition);
-    print(`  + search index        ${collection}.${name} (${type}) — building asynchronously`);
-  } else {
-    coll.updateSearchIndex(name, definition);
-    print(`  ~ search index        ${collection}.${name} (${type}) — definition updated`);
-  }
-}
 
 // ===========================================================================
 // chunks — the vector store. One document per embedded unit of content.
@@ -113,7 +97,7 @@ ensureCollection('chunks', {
             'certification',
             'faq',
           ],
-          description: 'Used as a $vectorSearch pre-filter and to choose the citation renderer.',
+          description: 'Copied into the Qdrant payload as a retrieval filter, and used to choose the citation renderer in the UI.',
         },
         ordinal: {
           bsonType: 'int',
@@ -133,7 +117,7 @@ ensureCollection('chunks', {
           minItems: EMBEDDING_DIM,
           maxItems: EMBEDDING_DIM,
           items: { bsonType: 'double' },
-          description: `Exactly ${EMBEDDING_DIM} floats. A wrong-length vector is rejected here rather than failing obscurely inside $vectorSearch.`,
+          description: `Exactly ${EMBEDDING_DIM} floats. Mongo is NOT the query engine — Qdrant is — but the vector is stored here so Qdrant can be rebuilt without re-embedding. The length check catches a model/config mismatch at write time.`,
         },
         embeddingModel: {
           bsonType: 'string',
@@ -189,69 +173,11 @@ ensureIndex('chunks', { ingestRunId: 1 }, { name: 'ix_ingestRunId' });
 ensureIndex('chunks', { sourceId: 1, ordinal: 1 }, { name: 'ix_source_ordinal' });
 ensureIndex('chunks', { contentHash: 1 }, { name: 'ix_contentHash' });
 ensureIndex('chunks', { section: 1, 'metadata.isCurated': 1 }, { name: 'ix_section_curated' });
+// Covering index for the Qdrant rebuild path: stream chunkId + vector + payload
+// without touching the full documents.
+ensureIndex('chunks', { ingestRunId: 1, chunkId: 1 }, { name: 'ix_rebuild' });
 
-// --- vector index ----------------------------------------------------------
-// cosine, because bge embeddings are normalised and cosine is what the model
-// was trained against. Filter fields must be declared here to be usable as a
-// `filter` inside $vectorSearch — they cannot be added at query time.
-ensureSearchIndex('chunks', 'chunks_vector', 'vectorSearch', {
-  fields: [
-    {
-      type: 'vector',
-      path: 'embedding',
-      numDimensions: EMBEDDING_DIM,
-      similarity: 'cosine',
-    },
-    { type: 'filter', path: 'section' },
-    { type: 'filter', path: 'metadata.isCurated' },
-    { type: 'filter', path: 'metadata.skills' },
-    { type: 'filter', path: 'metadata.tags' },
-  ],
-});
 
-// --- lexical index ---------------------------------------------------------
-// The keyword half of hybrid retrieval. Exact terms ("Kubernetes", "B.Tech",
-// a company name) are exactly what embeddings are worst at.
-ensureSearchIndex('chunks', 'chunks_text', 'search', {
-  mappings: {
-    dynamic: false,
-    fields: {
-      // One primary analyzer plus a `multi` alternate. Two entries of the SAME
-      // type in an array are rejected outright ("field contained multiple
-      // [string] type definitions") — `multi` is how you index one field two
-      // ways. Primary is stemmed (recall: "engineering" matches "engineer");
-      // the `exact` multi is unstemmed (precision: "Atlas" must not match
-      // "atlases"). Query it as: path: { value: 'text', multi: 'exact' }.
-      text: {
-        type: 'string',
-        analyzer: 'lucene.english',
-        multi: { exact: { type: 'string', analyzer: 'lucene.standard' } },
-      },
-      section: { type: 'token' },
-
-      // Nested fields MUST be mapped as a `document`. Dotted keys such as
-      // "metadata.title" are accepted without error under `dynamic: false`
-      // and then silently never match anything — verified the hard way; see
-      // scripts/smoke-schema.js, which exists to catch exactly this.
-      metadata: {
-        type: 'document',
-        fields: {
-          title: { type: 'string', analyzer: 'lucene.english' },
-          subtitle: { type: 'string', analyzer: 'lucene.english' },
-
-          // lucene.standard, NOT lucene.keyword. The keyword analyzer emits the
-          // entire value as one token on BOTH sides, so the query "Does he know
-          // FastAPI?" becomes a single token that can never match the stored
-          // token "fastapi" — and it is case-sensitive besides. Standard
-          // lowercases and tokenises, so "FastAPI" in a sentence matches the
-          // skill id `fastapi`, and "vector search" matches `vector-search`.
-          skills: { type: 'string', analyzer: 'lucene.standard' },
-          tags: { type: 'string', analyzer: 'lucene.standard' },
-        },
-      },
-    },
-  },
-});
 
 // ===========================================================================
 // conversations — one document per visitor session, turns embedded.
@@ -437,5 +363,5 @@ ensureCollection('eval_runs', {
 
 ensureIndex('eval_runs', { startedAt: -1 }, { name: 'ix_startedAt' });
 
-print('\n✓ schema applied. Vector/search indexes build asynchronously —');
-print('  poll readiness with:  db.chunks.aggregate([{ $listSearchIndexes: {} }])\n');
+print('\n✓ mongo schema applied. Retrieval indexes live in Qdrant —');
+print('  provision them with:  scripts/apply-qdrant.py\n');

@@ -15,6 +15,12 @@ services:
         limits:
           memory: 2g
 
+  qdrant:
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
   ai-service:
     image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-nikhunj}/portfolio-ai-service:${IMAGE_TAG:-latest}
     pull_policy: always

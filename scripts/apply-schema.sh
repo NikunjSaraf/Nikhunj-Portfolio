@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Apply MongoDB collections, validators and search indexes to the dev stack.
+# Apply MongoDB collections, validators and indexes to the dev stack.
 #
-#   make indexes
+# Mongo is the system of record only — retrieval indexes live in Qdrant and are
+# provisioned by scripts/apply-qdrant.py. `make schema` runs both.
+#
+#   make schema
 #   scripts/apply-schema.sh
 #
 # Reads credentials from .env without sourcing it (the connection string
@@ -52,25 +55,3 @@ CONVERSATION_TTL_DAYS=$(read_env CONVERSATION_TTL_DAYS)
     -u "$MONGO_USER" -p "$MONGO_PASS" --authenticationDatabase admin \
     --file /tmp/01-indexes.js
 
-# Search index builds are asynchronous. Block until both are queryable so a
-# deploy never reports success while retrieval would still return nothing.
-echo
-echo "waiting for search indexes to become queryable..."
-"${COMPOSE[@]}" exec -T "$SERVICE" \
-  mongosh --quiet -u "$MONGO_USER" -p "$MONGO_PASS" --authenticationDatabase admin \
-  --eval "
-    const want = ['chunks_vector', 'chunks_text'];
-    const coll = db.getSiblingDB('$MONGO_DB').chunks;
-    for (let i = 0; i < 60; i++) {
-      const idx = coll.aggregate([{ \$listSearchIndexes: {} }]).toArray();
-      const ready = idx.filter((x) => x.queryable).map((x) => x.name);
-      if (want.every((n) => ready.includes(n))) {
-        idx.forEach((x) => print('  ' + x.name + '  ' + x.type + '  ' + x.status));
-        print('ready');
-        quit(0);
-      }
-      sleep(1000);
-    }
-    print('timed out waiting for: ' + want.join(', '));
-    quit(1);
-  "

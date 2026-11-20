@@ -22,12 +22,17 @@ apps/gateway ──  NestJS BFF    auth, rate limit, cache, input guards, SSE re
    ▼
 apps/ai-service ── FastAPI     ingest → hybrid retrieve → rerank → LLM → stream
    │
-   ▼
-MongoDB (Atlas Vector Search)  chunks + embeddings + chat logs
+   ├──► Qdrant     RETRIEVAL INDEX  dense + sparse vectors, server-side fusion
+   │                                derived — rebuildable from Mongo
+   └──► MongoDB    SYSTEM OF RECORD chunks (incl. vectors), transcripts, audit
 ```
 
 Two languages on purpose: **Python owns all AI**, **TypeScript owns the edge** and shares
 types with the frontend via `packages/contracts`.
+
+Two stores on purpose: **Mongo is durable truth, Qdrant is a disposable query
+index.** Chunks keep their vectors in Mongo, so Qdrant can be dropped and
+rebuilt with zero embedding calls ([ADR-0005](./docs/adr/0005-qdrant-for-retrieval-mongo-as-system-of-record.md)).
 
 Full detail: [`docs/`](./docs) — architecture, HLD, LLD, ADRs, and the
 [data model](./docs/04-data-model.md), which is the contract the ingestion and
@@ -51,7 +56,7 @@ retrieval code is written against.
 │  └─ resume.example.json Fully worked example of every field
 ├─ infra/
 │  ├─ caddy/          Caddyfile (automatic HTTPS, reverse proxy)
-│  └─ mongo/          Mongo init scripts + search index definitions
+│  └─ mongo/          Mongo collections, validators and indexes
 ├─ docs/              Architecture, HLD, LLD, ADR log
 ├─ scripts/           Dev/ops helper scripts (incl. content validation)
 ├─ .github/workflows/ CI and CD pipelines
@@ -80,6 +85,8 @@ retrieval code is written against.
 cp .env.example .env     # then fill in the secrets
 make install             # install JS + Python dependencies
 make up                  # start the full stack with hot reload
+make schema              # provision Mongo collections + the Qdrant collection
+make smoke               # prove both stores behave
 ```
 
 | URL                            | What                      |
@@ -87,6 +94,7 @@ make up                  # start the full stack with hot reload
 | http://localhost:5173          | Web app                   |
 | http://localhost:3000/health   | Gateway health            |
 | http://localhost:8000/docs     | AI service OpenAPI docs   |
+| http://localhost:6333/dashboard | Qdrant dashboard         |
 | mongodb://localhost:27017      | MongoDB                   |
 
 Run `make help` for every available target.

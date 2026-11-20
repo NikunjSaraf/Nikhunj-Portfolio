@@ -54,9 +54,13 @@ sh: ## Open a shell in a service (SERVICE=ai-service)
 	$(COMPOSE_DEV) exec $(SERVICE) sh
 
 # ---- data ------------------------------------------------------------------
-.PHONY: indexes
-indexes: ## Create/update MongoDB collections and search indexes, then wait until queryable
+.PHONY: schema
+schema: ## Provision both stores: Mongo collections/validators + the Qdrant collection
 	scripts/apply-schema.sh
+	python3 scripts/apply-qdrant.py
+
+.PHONY: indexes
+indexes: schema ## Alias for `make schema`
 
 .PHONY: ingest
 ingest: ## Re-ingest data/resume.json into the vector store
@@ -67,8 +71,14 @@ validate: ## Validate data/resume.json (schema, references, dates, contact leaks
 	npm run validate:content
 
 .PHONY: smoke
-smoke: ## Prove the Mongo validators and both search indexes actually work
+smoke: ## Prove the Mongo validators and Qdrant retrieval actually work
 	scripts/smoke-schema.sh
+	python3 scripts/smoke-qdrant.py
+
+.PHONY: rebuild-index
+rebuild-index: ## Drop and recreate the Qdrant collection (cheap: no re-embedding)
+	python3 scripts/apply-qdrant.py --recreate
+	$(COMPOSE_DEV) run --rm --no-deps ingest --from-mongo
 
 # ---- quality ---------------------------------------------------------------
 .PHONY: lint

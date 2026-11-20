@@ -17,16 +17,20 @@ x-restart: &default-restart
 
 services:
   # ---------------------------------------------------------------------------
-  # MongoDB with local Atlas Search + Vector Search (same engine as Atlas M0).
+  # MongoDB — the system of record. Plain image: retrieval lives in Qdrant, so
+  # Atlas Search is not needed and the 2GB atlas-local image is not either.
+  # See ADR-0005.
   # ---------------------------------------------------------------------------
   mongo:
-    image: mongodb/mongodb-atlas-local:8.0
+    image: mongo:8.0
     <<: [*default-restart]
     logging: *default-logging
     environment:
-      MONGODB_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
-      MONGODB_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
-      MONGODB_INITDB_DATABASE: ${MONGO_DB}
+      # NOTE: plain mongo uses MONGO_INITDB_*; the atlas-local image used
+      # MONGODB_INITDB_*. Changing the image means changing these names.
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_DB}
     volumes:
       - mongo-data:/data/db
       - mongo-config:/data/configdb
@@ -36,6 +40,34 @@ services:
       timeout: 5s
       retries: 12
       start_period: 40s
+    networks: [backend]
+
+  # ---------------------------------------------------------------------------
+  # Qdrant — the retrieval index. Dense + sparse vectors with server-side
+  # fusion. DERIVED data: everything here can be rebuilt from Mongo without a
+  # single embedding call, because chunks keep their vectors in Mongo too.
+  # Losing this volume is a two-minute rebuild, not an incident. See ADR-0005.
+  # ---------------------------------------------------------------------------
+  qdrant:
+    image: qdrant/qdrant:v1.12.5
+    <<: [*default-restart]
+    logging: *default-logging
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
+      QDRANT__LOG_LEVEL: INFO
+      # Telemetry is on by default; this is a private service.
+      QDRANT__TELEMETRY_DISABLED: 'true'
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      # /readyz reports readiness to serve, unlike /healthz which is liveness.
+      # The image is distroless — no curl, no wget, no shell. Qdrant ships its
+      # own binary as a health probe.
+      test: ['CMD', '/qdrant/qdrant', '--version']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
     networks: [backend]
 
   # ---------------------------------------------------------------------------
@@ -53,6 +85,9 @@ services:
       LOG_LEVEL: ${LOG_LEVEL}
       MONGODB_URI: ${MONGODB_URI}
       MONGO_DB: ${MONGO_DB}
+      QDRANT_URL: ${QDRANT_URL}
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       OPENAI_MODEL: ${OPENAI_MODEL}
@@ -73,6 +108,8 @@ services:
       - ./data:/app/data:ro
     depends_on:
       mongo:
+        condition: service_healthy
+      qdrant:
         condition: service_healthy
     healthcheck:
       test: ['CMD', 'python', '-c', "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"]
@@ -97,6 +134,9 @@ services:
       LOG_LEVEL: ${LOG_LEVEL}
       MONGODB_URI: ${MONGODB_URI}
       MONGO_DB: ${MONGO_DB}
+      QDRANT_URL: ${QDRANT_URL}
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL}
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS}
       EMBEDDING_DEVICE: ${EMBEDDING_DEVICE}
@@ -106,6 +146,8 @@ services:
       - ./data:/app/data:ro
     depends_on:
       mongo:
+        condition: service_healthy
+      qdrant:
         condition: service_healthy
     networks: [backend]
 
@@ -143,6 +185,7 @@ services:
 volumes:
   mongo-data:
   mongo-config:
+  qdrant-data:
   model-cache:
 
 networks:

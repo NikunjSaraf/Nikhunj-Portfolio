@@ -1,8 +1,15 @@
 # ADR-0003: One MongoDB for documents, vectors and logs
 
-- **Status:** accepted
+- **Status:** **superseded by [ADR-0005](./0005-qdrant-for-retrieval-mongo-as-system-of-record.md)**
 - **Date:** 2026-11-20
 - **Deciders:** Nikhunj Saraf
+
+> **Superseded on 2026-11-20.** Retrieval moved to Qdrant; MongoDB remains the
+> system of record. Two arguments below did not survive contact with
+> measurement: the resource cost of a second stateful service was overstated
+> (Qdrant's image is 303MB against 2.08GB for `mongodb-atlas-local`), and the
+> author's existing Qdrant experience was never weighed at all. Kept unedited as
+> the record of what was decided and why. See ADR-0005.
 
 ## Context
 

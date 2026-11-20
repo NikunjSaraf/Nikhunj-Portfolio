@@ -165,16 +165,27 @@ asserts it.
 
 ## 4. Collections
 
-| Collection      | Purpose                                     | Growth                      | Retention        |
-| --------------- | ------------------------------------------- | --------------------------- | ---------------- |
-| `chunks`        | The vector store. One doc per embedded unit. | ~60–150 docs                | Rebuilt by ingest |
-| `conversations` | One doc per visitor session, turns embedded  | ~1 doc per visitor          | TTL 90 days      |
-| `ingest_runs`   | Audit of every ingestion                    | ~1 doc per push             | Manual           |
-| `eval_runs`     | Retrieval quality over time                 | ~1 doc per CI run           | Manual           |
+MongoDB is the **system of record**. Qdrant is a **derived index** holding only
+what Mongo already has (ADR-0005).
+
+| Store | Collection      | Purpose                                            | Growth           | Retention         |
+| ----- | --------------- | -------------------------------------------------- | ---------------- | ----------------- |
+| Mongo | `chunks`        | Canonical chunk: text, metadata, **embedding**, hash | ~60–150 docs     | Rebuilt by ingest |
+| Mongo | `conversations` | One doc per visitor session, turns embedded        | ~1 per visitor   | TTL 90 days       |
+| Mongo | `ingest_runs`   | Audit of every ingestion                           | ~1 per push      | Manual            |
+| Mongo | `eval_runs`     | Retrieval quality over time                        | ~1 per CI run    | Manual            |
+| Qdrant| `portfolio_chunks` | Dense + sparse vectors, payload = filter metadata | ~60–150 points | Rebuildable from Mongo |
+
+**Why `embedding` is stored in Mongo when Qdrant is the query engine:** it makes
+Qdrant disposable. Dropping and rebuilding the collection costs zero embedding
+calls — read Mongo, upsert points. Without this, losing the Qdrant volume would
+mean re-embedding everything, and the two-store split would be a real
+consistency hazard instead of a cache relationship.
 
 Full definitions with field-level comments:
-[`infra/mongo/init/01-indexes.js`](../infra/mongo/init/01-indexes.js). That file
-is the executable version of this section — read it alongside this doc.
+[`infra/mongo/init/01-indexes.js`](../infra/mongo/init/01-indexes.js) and
+[`scripts/apply-qdrant.py`](../scripts/apply-qdrant.py). Those files are the
+executable version of this section — read them alongside this doc.
 
 ### `chunks`
 
@@ -268,8 +279,12 @@ whether the graceful-degradation story is actually working, instead of assuming.
                            hash equal      → unchanged: touch ingestRunId only, no embedding
                            hash differs    → updated:   re-embed
                            id absent       → created:   embed
- 6. embed + upsert       batch the embedding calls (32 at a time); bulk_write upserts by chunkId
- 7. stale sweep          deleteMany({ ingestRunId: { $ne: runId } })   ← removes departed content
+ 6. embed + upsert       batch the embedding calls (32 at a time)
+                         a) Mongo  bulk_write upserts by chunkId        ← durable first
+                         b) Qdrant upsert points, id = uuid5(chunkId)   ← derived second
+ 7. stale sweep          BOTH stores, same predicate:
+                         Mongo   deleteMany({ ingestRunId: { $ne: runId } })
+                         Qdrant  delete(filter: must_not ingestRunId == runId)
  8. close run            update ingest_runs with counts, duration, status: "succeeded"
 ```
 
@@ -287,6 +302,12 @@ differs from what is stored, every chunk must be re-embedded regardless of
 content hash — vectors from different models are not comparable, and mixing them
 silently corrupts retrieval. Detect this at step 5 and skip the hash check.
 
+**Mongo is written before Qdrant, always.** If the Qdrant write fails, the run
+is marked failed and Mongo holds the truth, so re-running — or
+`make rebuild-index` — restores consistency with no embedding calls. If the
+order were reversed, a crash in between would leave the index serving chunks
+whose text does not exist.
+
 **The whole thing must be safe to run while the service is serving.** Upserts are
 per-chunk, so at worst a query lands mid-run and sees a mix of old and new chunks
 — both valid, both citable. There is no read-side locking and no index rebuild.
@@ -295,157 +316,135 @@ per-chunk, so at worst a query lands mid-run and sees a mix of old and new chunk
 
 ## 6. Retrieval
 
-### Hybrid, fused in Python
+Retrieval happens entirely in **Qdrant** (ADR-0005). MongoDB is never queried on
+the request path — it is the system of record, not the query engine.
 
-Run both searches concurrently, then fuse:
+### The point id constraint
+
+**Qdrant point ids must be uint64 or UUID.** An arbitrary string is rejected
+with HTTP 400 — verified, not assumed. So:
 
 ```python
-vector_hits, text_hits = await asyncio.gather(
-    vector_search(query_embedding, limit=20),
-    text_search(query_text, limit=20),
+point_id = uuid.uuid5(uuid.NAMESPACE_URL, chunk_id)   # the Qdrant id
+payload["chunkId"] = chunk_id                          # the readable identity
+```
+
+`uuid5` is a pure function of the chunk id, so ADR-0004's determinism survives
+intact: the same chunk always maps to the same point, and upserts stay
+idempotent. But the readable `chunkId` must be carried in the payload (and
+indexed) because that is what citations, logs and the stale sweep refer to.
+
+### Collection shape
+
+```python
+{
+  "vectors":        { "dense":   { "size": 384, "distance": "Cosine" } },
+  "sparse_vectors": { "lexical": { "modifier": "idf" } },
+}
+```
+
+Both vectors are **named**, including the dense one. An unnamed default vector
+cannot have a second vector added later without a full rebuild, and that is a
+cheap mistake to avoid up front.
+
+`modifier: "idf"` makes Qdrant compute inverse document frequency server-side,
+turning raw term weights into BM25-style scoring without the client tracking
+corpus statistics.
+
+Payload fields indexed for filtering: `chunkId`, `sourceId`, `section`,
+`isCurated`, `ingestRunId`, `skills`, `tags`. Provisioned by
+[`scripts/apply-qdrant.py`](../scripts/apply-qdrant.py).
+
+### Hybrid search in one round trip
+
+```python
+client.query_points(
+    collection_name=COLLECTION,
+    prefetch=[
+        models.Prefetch(query=dense_vec,  using="dense",   limit=20,
+                        filter=not_curated),
+        models.Prefetch(query=sparse_vec, using="lexical", limit=20,
+                        filter=not_curated),
+    ],
+    query=models.FusionQuery(fusion=models.Fusion.RRF),
+    limit=8,
+    with_payload=True,
 )
-fused = reciprocal_rank_fusion(vector_hits, text_hits, k=60)
 ```
 
-**Vector half** — semantic similarity:
+Both halves run **server-side, in parallel, fused before the response is
+built**. Compared with the superseded design — two concurrent Mongo aggregations
+plus a hand-written RRF in Python — this removes a network round trip, a fusion
+implementation, and the tests for it.
 
-```js
-[
-  { $vectorSearch: {
-      index: 'chunks_vector',
-      path: 'embedding',
-      queryVector: [ /* 384 floats, query-prefixed */ ],
-      numCandidates: 100,
-      limit: 20,
-      filter: { 'metadata.isCurated': false }
-  }},
-  { $project: {
-      _id: 0, chunkId: 1, sourceId: 1, section: 1, text: 1, metadata: 1,
-      score: { $meta: 'vectorSearchScore' }
-  }}
-]
-```
+`Fusion.DBSF` (distribution-based score fusion) is available as an alternative
+and is worth measuring once the evaluation harness exists; RRF is the safer
+default because it uses ranks rather than scores and therefore cannot be skewed
+by one retriever having a wider score distribution than the other.
 
-**Lexical half** — exact terms, which embeddings are worst at. A visitor asking
-"does he know Kubernetes?" wants a literal match, and `metadata.title` is boosted
-because a hit on a job title or project name is a stronger signal than a hit in
-body prose.
-
-`text` is indexed twice through `multi`: the primary mapping uses
-`lucene.english` (stemmed, so "engineering" matches "engineer") and the `exact`
-multi uses `lucene.standard` (unstemmed, so "Atlas" does not match "atlases").
-Querying both and letting the stronger signal win costs one extra clause. Note
-that two mappings of the *same type* in an array are rejected by the server —
-`multi` is the only way to index one field two ways:
-
-```js
-[
-  { $search: {
-      index: 'chunks_text',
-      compound: {
-        should: [
-          { text: { query: q, path: 'text' } },
-          { text: { query: q, path: { value: 'text', multi: 'exact' },
-                    score: { boost: { value: 1.3 } } } },
-          { text: { query: q, path: 'metadata.title',  score: { boost: { value: 2.0 } } } },
-          { text: { query: q, path: 'metadata.skills', score: { boost: { value: 1.5 } } } }
-        ],
-        minimumShouldMatch: 1
-      }
-  }},
-  { $limit: 20 },
-  { $project: { _id: 0, chunkId: 1, sourceId: 1, section: 1, text: 1, metadata: 1,
-               score: { $meta: 'searchScore' } } }
-]
-```
-
-**Reciprocal Rank Fusion**, `k = 60`:
-
-```
-score(d) = Σ  1 / (k + rank_i(d))
-         over each result list i that contains d
-```
-
-### Three Atlas Search traps, all found by the smoke test
-
-The lexical index definition looks obvious and has three ways to fail silently.
-Every one of these was hit while building
-[`infra/mongo/init/01-indexes.js`](../infra/mongo/init/01-indexes.js), and
-[`scripts/smoke-schema.js`](../scripts/smoke-schema.js) now guards all three.
-
-1. **Nested fields must be mapped as a `document`.** Writing
-   `"metadata.title": { type: 'string' }` at the top level of `mappings.fields`
-   under `dynamic: false` is accepted without error — and then matches nothing,
-   ever. The dotted key is simply ignored. `metadata` has to be
-   `{ type: 'document', fields: { title: … } }`.
-
-2. **Two mappings of the same type in an array are rejected.** The server
-   answers `field contained multiple [string] type definitions`. `multi` is the
-   only way to index one field two ways. This one at least fails loudly.
-
-3. **`lucene.keyword` is the wrong analyzer for `metadata.skills`.** It emits the
-   whole value as a single token on *both* sides, so the query
-   `"Does he know FastAPI?"` becomes one token that can never match the stored
-   token `fastapi` — and it is case-sensitive besides. `lucene.standard`
-   lowercases and tokenises, so "FastAPI" in a sentence matches the skill id
-   `fastapi`, and "vector search" matches `vector-search`.
-
-Trap 3 is the dangerous one: the clause does not error, it just never
-contributes. You would ship a "hybrid" retriever whose skill boost silently
-never fires, and only notice as slightly worse answers.
-
-### Why RRF
-
-RRF uses **ranks, not scores**, which is the entire point: `$vectorSearchScore`
-(cosine, 0–1) and `$searchScore` (Lucene BM25, unbounded) are not on the same
-scale and cannot be added or averaged. Normalising them is fiddly and
-distribution-dependent; ranks sidestep it. `k = 60` is the value from the
-original RRF paper and a fine default — it damps the influence of top ranks just
-enough that one list cannot dominate.
-
-Fusing in Python rather than Mongo is deliberate: it is pure, unit-testable
-without a database, and tunable without touching an index. MongoDB 8.1 adds a
-`$rankFusion` stage that would move this server-side; the Atlas-local image is
-8.0, and a tested pure function is worth more here than one less hop.
-
-### Reranking
-
-Fusion gives ~30 candidates. Take the top 20 to a cross-encoder
-(`BAAI/bge-reranker-base`) and keep the best 5–8 for the prompt. A cross-encoder
-reads query and passage *together* rather than comparing two independent vectors,
-so it is far more accurate and far too slow to run over a whole corpus — which is
-exactly why it belongs here, over a shortlist. Keep it behind
-`RERANK_ENABLED` so the evaluation harness can measure what it actually buys.
-
-### A sense of scale, stated honestly
-
-A full resume produces roughly 60–150 chunks. At 384 dimensions that is under a
-megabyte of vectors. **At this corpus size ANN indexing is irrelevant** — the
-search is effectively exhaustive and vector recall is ~100% whatever you set
-`numCandidates` to. All the retrieval quality comes from chunking, the contextual
-headers, hybrid fusion and reranking; none of it comes from index tuning. Worth
-knowing so you spend your effort where it pays, and worth saying out loud if
-someone asks you about scale in an interview.
+Note the filter is applied **inside each prefetch**, not at the top level. A
+top-level filter on a fusion query would be applied after fusion, which wastes
+candidate slots on documents that are about to be discarded.
 
 ### Answer tiers, mapped to the data
 
 | Tier          | Trigger                                   | Data path                                                               |
 | ------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
-| 1 `llm`       | Normal                                     | Hybrid retrieve → rerank → LLM writes prose, cites `chunkId`s            |
-| 2 `retrieval` | Circuit breaker open (quota, timeout, 5xx) | Same retrieval, **no LLM**. Render top chunks as formatted sections.     |
-| 3 `curated`   | Breaker open **and** a curated hit         | Vector search with `filter: { 'metadata.isCurated': true }`; return `metadata.curatedAnswer` verbatim. |
+| 1 `llm`       | Normal                                     | Hybrid query → rerank → LLM writes prose, cites `chunkId`s               |
+| 2 `retrieval` | Circuit breaker open (quota, timeout, 5xx) | Same query, **no LLM**. Render top payloads as formatted sections.       |
+| 3 `curated`   | Breaker open **and** a curated hit         | Dense query filtered to `isCurated: true`; return `curatedAnswer` verbatim. |
 | — `refusal`   | Best fused score < `RETRIEVAL_MIN_SCORE`   | "I don't have anything on that" + suggested questions. **No LLM call.**  |
 
 Tier 2 works because **embeddings run locally**. Retrieval has no paid
 dependency, so losing OpenAI costs you prose, not search. That is the whole
-reason your "never show the visitor an error" requirement is satisfiable at the
+reason the "never show the visitor an error" requirement is satisfiable at the
 architecture level instead of as a `try/except`.
 
 The refusal tier matters as much as the others: a RAG bot that answers questions
 it has no content for is worse than one that declines, because it will invent a
 job you never had in front of someone deciding whether to hire you.
 
----
+### Reranking
+
+Fusion gives ~30 candidates. Take the top 20 to a cross-encoder
+(`BAAI/bge-reranker-base`) and keep the best 5–8 for the prompt. A cross-encoder
+reads query and passage *together* rather than comparing two independent
+vectors, so it is far more accurate and far too slow to run over a whole corpus
+— which is exactly why it belongs here, over a shortlist. Keep it behind
+`RERANK_ENABLED` so the evaluation harness can measure what it actually buys.
+
+### A sense of scale, stated honestly
+
+A full resume produces roughly 60–150 chunks. At 384 dimensions that is under a
+megabyte of vectors. **At this corpus size ANN indexing is irrelevant** — the
+search is effectively exhaustive and vector recall is ~100% whatever limits you
+set. All the retrieval quality comes from chunking, the contextual headers,
+hybrid fusion and reranking; none of it comes from index tuning. Worth knowing
+so you spend your effort where it pays, and worth saying out loud if someone
+asks you about scale in an interview.
+
+### Rebuilding the index
+
+Because `chunks.embedding` lives in Mongo, the Qdrant collection is disposable:
+
+```bash
+make rebuild-index   # apply-qdrant.py --recreate, then re-upsert from Mongo
+```
+
+That target expects the ingest CLI to support two modes:
+
+| Invocation | Reads | Embeds | Writes |
+| ---------- | ----- | ------ | ------ |
+| `python -m portfolio_ai.ingest --source data/resume.json` | the content file | changed chunks only | Mongo, then Qdrant |
+| `python -m portfolio_ai.ingest --from-mongo` | `chunks` in Mongo | nothing | Qdrant only |
+
+`--from-mongo` is the rebuild path and must never call the embedding model —
+if it does, the "Qdrant is disposable" property is not real.
+
+Zero embedding calls, no content re-read, no downtime beyond the rebuild itself.
+This is what makes the two-store split safe rather than a consistency hazard —
+Qdrant holds no information that does not already exist in Mongo.
+
 
 ## 7. Open decisions
 
@@ -463,6 +462,13 @@ job you never had in front of someone deciding whether to hire you.
 4. **Resume PDF as a second source.** Currently `resume.json` is the only input.
    If you later want the actual PDF ingested too, it needs its own `source` field
    on chunks and a parser; not worth it while the JSON is hand-maintained.
-5. **Chunk-level feedback.** `turns[].feedback` exists in the schema but there is
+5. **How sparse vectors get generated.** Qdrant computes IDF server-side, but
+   the term/weight vector itself is produced client-side. Options: FastEmbed's
+   BM25 model (adds a dependency, well-tested), or a simple tokenise + count
+   with the same analyzer rules on both sides (no dependency, one more thing to
+   get subtly wrong). *Recommendation:* FastEmbed, and assert in a test that the
+   query and passage paths use the same tokeniser — the same class of bug as the
+   bge prefix trap in §3.
+6. **Chunk-level feedback.** `turns[].feedback` exists in the schema but there is
    no UI for it yet. Cheap to add, and the only honest way to find out which
    answers are bad.
