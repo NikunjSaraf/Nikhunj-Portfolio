@@ -67,8 +67,32 @@ ingest: ## Re-ingest data/resume.json into the vector store
 	$(COMPOSE_DEV) run --rm --no-deps ingest
 
 .PHONY: validate
-validate: ## Validate data/resume.json (schema, references, dates, contact leaks)
+validate: ## Validate all content: resume.json and the eval question set
 	npm run validate:content
+	npm run validate:eval
+
+# ---- evaluation ------------------------------------------------------------
+# Two layers, because they fail differently. Retrieval eval is deterministic,
+# needs no LLM, costs nothing and gates every PR. Answer eval needs an LLM
+# judge, costs money per run and is non-deterministic, so it is manual.
+.PHONY: eval
+eval: ## Run the retrieval eval and gate on regression (docs/05-evaluation.md)
+	@npm run --silent validate:eval
+	@test -f $(AI)/pyproject.toml || { \
+	  printf '\n! the harness lives in %s and is not written yet.\n' '$(AI)'; \
+	  printf '  the question set above is valid and ready for it.\n'; \
+	  printf '  see docs/05-evaluation.md for the contract it must satisfy.\n\n'; \
+	  exit 1; }
+	cd $(AI) && uv run python -m portfolio_ai.eval \
+	  --questions ../../data/eval/questions.json \
+	  --gate
+
+.PHONY: eval-baseline
+eval-baseline: ## Record the current scores as the baseline the gate ratchets from
+	@test -f $(AI)/pyproject.toml || { echo "harness not written yet"; exit 1; }
+	cd $(AI) && uv run python -m portfolio_ai.eval \
+	  --questions ../../data/eval/questions.json \
+	  --write-baseline
 
 .PHONY: smoke
 smoke: ## Prove the Mongo validators and Qdrant retrieval actually work

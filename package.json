@@ -25,12 +25,13 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "prepare": "husky || true",
-    "validate:content": "node scripts/validate-content.mjs"
+    "validate:content": "node scripts/validate-content.mjs",
+    "validate:eval": "node scripts/validate-eval.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "19.6.1",
     "@commitlint/config-conventional": "19.6.0",
-    "ajv": "8.17.1",
+    "ajv": "^8.20.0",
     "ajv-formats": "3.0.1",
     "husky": "9.1.7",
     "lint-staged": "15.4.3",

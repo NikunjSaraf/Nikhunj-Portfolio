@@ -4,7 +4,7 @@ module.exports = {
     'scope-enum': [
       2,
       'always',
-      ['web', 'gateway', 'ai', 'contracts', 'infra', 'ci', 'data', 'docs', 'deps', 'repo'],
+      ['web', 'gateway', 'ai', 'contracts', 'infra', 'ci', 'data', 'eval', 'docs', 'deps', 'repo'],
     ],
     'subject-case': [0],
   },

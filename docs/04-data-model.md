@@ -35,17 +35,17 @@ Validator: `npm run validate:content`.
 
 ### Sections
 
-| Section          | Shape   | Notes                                                        |
-| ---------------- | ------- | ------------------------------------------------------------ |
-| `profile`        | object  | `name`, `headline`, `summary`, `story`, links, contact        |
-| `experience[]`   | array   | Roles, newest first. `endDate: null` means current.           |
-| `projects[]`     | array   | `featured` promotes in the UI only, never in ranking.         |
-| `skills[]`       | array   | **Flat**, with `category` on each entry.                      |
-| `education[]`    | array   |                                                               |
-| `publications[]` | array   | `abstract` is ingested — dense, high-signal text.             |
-| `awards[]`       | array   |                                                               |
-| `certifications[]` | array |                                                               |
-| `faq[]`          | array   | Curated answers. **This is answer tier 3.**                   |
+| Section            | Shape  | Notes                                                  |
+| ------------------ | ------ | ------------------------------------------------------ |
+| `profile`          | object | `name`, `headline`, `summary`, `story`, links, contact |
+| `experience[]`     | array  | Roles, newest first. `endDate: null` means current.    |
+| `projects[]`       | array  | `featured` promotes in the UI only, never in ranking.  |
+| `skills[]`         | array  | **Flat**, with `category` on each entry.               |
+| `education[]`      | array  |                                                        |
+| `publications[]`   | array  | `abstract` is ingested — dense, high-signal text.      |
+| `awards[]`         | array  |                                                        |
+| `certifications[]` | array  |                                                        |
+| `faq[]`            | array  | Curated answers. **This is answer tier 3.**            |
 
 ### Three field decisions worth defending
 
@@ -64,7 +64,7 @@ with it" retrieves far better than the token `Python`.
 
 **`faq[]` lives in the source of truth, not in code.** The curated answers are
 ingested like everything else and marked `isCurated`, so the degraded answer tier
-is *the same retrieval path* with a filter, not a separate lookup table. One code
+is _the same retrieval path_ with a filter, not a separate lookup table. One code
 path, one place to author content.
 
 ### Contact exclusion, concretely
@@ -81,7 +81,7 @@ those fields straight from the JSON file it already bundles — it never asks th
 API for them.
 
 That protects the structured field. It does **not** protect an email pasted into
-a `story`, which *is* ingested. `scripts/validate-content.mjs` scans every
+a `story`, which _is_ ingested. `scripts/validate-content.mjs` scans every
 ingestible string for email and phone patterns and fails the build. Both layers
 are needed; neither is sufficient.
 
@@ -91,12 +91,12 @@ are needed; neither is sufficient.
 
 ### Targets
 
-| Parameter            | Value       | Why                                                                 |
-| -------------------- | ----------- | ------------------------------------------------------------------- |
-| Target size          | 180–320 tokens | Comfortably inside bge-small's 512-token window with headroom for the header. |
-| Hard minimum         | 30 tokens   | Below this a chunk is noise; merge it into its neighbour.            |
-| Overlap              | 50 tokens   | **Prose splits only.** Never overlap structured items.              |
-| Split boundary       | paragraph → sentence → never mid-word | Splitting mid-sentence measurably hurts retrieval.  |
+| Parameter      | Value                                 | Why                                                                           |
+| -------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
+| Target size    | 180–320 tokens                        | Comfortably inside bge-small's 512-token window with headroom for the header. |
+| Hard minimum   | 30 tokens                             | Below this a chunk is noise; merge it into its neighbour.                     |
+| Overlap        | 50 tokens                             | **Prose splits only.** Never overlap structured items.                        |
+| Split boundary | paragraph → sentence → never mid-word | Splitting mid-sentence measurably hurts retrieval.                            |
 
 ### Every chunk gets a contextual header
 
@@ -123,25 +123,43 @@ the same string, or citations will not match answers.
 
 ### Rules per section
 
-| Source                    | Chunks                                   | `section`       | Header template                                     |
-| ------------------------- | ---------------------------------------- | --------------- | --------------------------------------------------- |
-| `profile.summary`         | 1                                        | `profile`       | `About {name} — {headline}`                          |
-| `profile.story`           | 1..n (prose split)                       | `profile`       | `About {name} — background`                          |
-| `experience[i]`           | 1 from `summary`                         | `experience`    | `Experience — {role} at {company} ({start} – {end})` |
-| `experience[i].story`     | 1..n (prose split)                       | `experience`    | same, + ` — context`                                 |
-| `experience[i].highlights`| 1, or split every 6 bullets              | `experience`    | same, + ` — achievements`                            |
-| `projects[i]`             | same three-way pattern as experience     | `project`       | `Project — {name} ({status})`                        |
-| `skills`                  | **1 per category**, not per skill        | `skill`         | `Skills — {category}`                                |
-| `education[i]`            | 1                                        | `education`     | `Education — {degree} {field}, {institution}`         |
-| `publications[i]`         | 1, + prose split of `abstract`           | `publication`   | `Publication — {title} ({venue}, {date})`            |
-| `awards[i]`               | 1                                        | `award`         | `Award — {title}, {issuer} ({date})`                 |
-| `certifications`          | 1 chunk listing all                      | `certification` | `Certifications`                                     |
-| `faq[i]`                  | 1 + **1 per variant**                    | `faq`           | `Q: {question}`                                       |
+| Source                     | Chunks                               | `section`       | Header template                                      |
+| -------------------------- | ------------------------------------ | --------------- | ---------------------------------------------------- |
+| `profile.summary`          | 1                                    | `profile`       | `About {name} — {headline}`                          |
+| `profile.story`            | 1..n (prose split)                   | `profile`       | `About {name} — background`                          |
+| `experience[i]`            | 1 from `summary`                     | `experience`    | `Experience — {role} at {company} ({start} – {end})` |
+| `experience[i].story`      | 1..n (prose split)                   | `experience`    | same, + ` — context`                                 |
+| `experience[i].highlights` | 1, or split every 6 bullets          | `experience`    | same, + ` — achievements`                            |
+| `projects[i]`              | same three-way pattern as experience | `project`       | `Project — {name} ({status})`                        |
+| `skills`                   | **1 per category**, not per skill    | `skill`         | `Skills — {category}`                                |
+| `education[i]`             | 1                                    | `education`     | `Education — {degree} {field}, {institution}`        |
+| `publications[i]`          | 1, + prose split of `abstract`       | `publication`   | `Publication — {title} ({venue}, {date})`            |
+| `awards[i]`                | 1                                    | `award`         | `Award — {title}, {issuer} ({date})`                 |
+| `certifications`           | 1 chunk listing all                  | `certification` | `Certifications`                                     |
+| `faq[i]`                   | 1 + **1 per variant**                | `faq`           | `Q: {question}`                                      |
 
 Grouping skills per category rather than per skill is deliberate: one skill is
 ~15 tokens, far below the useful minimum, and a visitor asking "what databases
 does he know?" wants the category, not nine near-identical chunks competing for
 the same slot.
+
+### `sourceId` where there is no item id
+
+Most sections chunk one resume item to one source, so `sourceId` is that item's
+`id`. Three do not, and their `sourceId` is pinned so that the ingester, the
+citation UI and the eval ground truth cannot disagree:
+
+| Section         | `sourceId`        | Example `chunkId`                |
+| --------------- | ----------------- | -------------------------------- |
+| `profile`       | `profile`         | `profile.profile#1`              |
+| `skill`         | the category slug | `skill.databases#0`              |
+| `certification` | `certifications`  | `certification.certifications#0` |
+
+This was forced by the evaluation design: ground truth references a `sourceId`
+rather than a full `chunkId`, because ordinals shift whenever chunk size changes
+([ADR-0006](./adr/0006-retrieval-evaluation-and-the-quality-gate.md)). Without
+pinning these three, a third of the corpus could not be referenced by a test.
+`scripts/validate-eval.mjs` enforces them.
 
 FAQ variants each become their own chunk with the same `sourceId` and the same
 `metadata.curatedAnswer`. Embedding three phrasings of one question is the
@@ -168,13 +186,13 @@ asserts it.
 MongoDB is the **system of record**. Qdrant is a **derived index** holding only
 what Mongo already has (ADR-0005).
 
-| Store | Collection      | Purpose                                            | Growth           | Retention         |
-| ----- | --------------- | -------------------------------------------------- | ---------------- | ----------------- |
-| Mongo | `chunks`        | Canonical chunk: text, metadata, **embedding**, hash | ~60–150 docs     | Rebuilt by ingest |
-| Mongo | `conversations` | One doc per visitor session, turns embedded        | ~1 per visitor   | TTL 90 days       |
-| Mongo | `ingest_runs`   | Audit of every ingestion                           | ~1 per push      | Manual            |
-| Mongo | `eval_runs`     | Retrieval quality over time                        | ~1 per CI run    | Manual            |
-| Qdrant| `portfolio_chunks` | Dense + sparse vectors, payload = filter metadata | ~60–150 points | Rebuildable from Mongo |
+| Store  | Collection         | Purpose                                              | Growth         | Retention              |
+| ------ | ------------------ | ---------------------------------------------------- | -------------- | ---------------------- |
+| Mongo  | `chunks`           | Canonical chunk: text, metadata, **embedding**, hash | ~60–150 docs   | Rebuilt by ingest      |
+| Mongo  | `conversations`    | One doc per visitor session, turns embedded          | ~1 per visitor | TTL 90 days            |
+| Mongo  | `ingest_runs`      | Audit of every ingestion                             | ~1 per push    | Manual                 |
+| Mongo  | `eval_runs`        | Retrieval quality over time                          | ~1 per CI run  | Manual                 |
+| Qdrant | `portfolio_chunks` | Dense + sparse vectors, payload = filter metadata    | ~60–150 points | Rebuildable from Mongo |
 
 **Why `embedding` is stored in Mongo when Qdrant is the query engine:** it makes
 Qdrant disposable. Dropping and rebuilding the collection costs zero embedding
@@ -388,12 +406,12 @@ candidate slots on documents that are about to be discarded.
 
 ### Answer tiers, mapped to the data
 
-| Tier          | Trigger                                   | Data path                                                               |
-| ------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
-| 1 `llm`       | Normal                                     | Hybrid query → rerank → LLM writes prose, cites `chunkId`s               |
-| 2 `retrieval` | Circuit breaker open (quota, timeout, 5xx) | Same query, **no LLM**. Render top payloads as formatted sections.       |
+| Tier          | Trigger                                    | Data path                                                                   |
+| ------------- | ------------------------------------------ | --------------------------------------------------------------------------- |
+| 1 `llm`       | Normal                                     | Hybrid query → rerank → LLM writes prose, cites `chunkId`s                  |
+| 2 `retrieval` | Circuit breaker open (quota, timeout, 5xx) | Same query, **no LLM**. Render top payloads as formatted sections.          |
 | 3 `curated`   | Breaker open **and** a curated hit         | Dense query filtered to `isCurated: true`; return `curatedAnswer` verbatim. |
-| — `refusal`   | Best fused score < `RETRIEVAL_MIN_SCORE`   | "I don't have anything on that" + suggested questions. **No LLM call.**  |
+| — `refusal`   | Best fused score < `RETRIEVAL_MIN_SCORE`   | "I don't have anything on that" + suggested questions. **No LLM call.**     |
 
 Tier 2 works because **embeddings run locally**. Retrieval has no paid
 dependency, so losing OpenAI costs you prose, not search. That is the whole
@@ -408,7 +426,7 @@ job you never had in front of someone deciding whether to hire you.
 
 Fusion gives ~30 candidates. Take the top 20 to a cross-encoder
 (`BAAI/bge-reranker-base`) and keep the best 5–8 for the prompt. A cross-encoder
-reads query and passage *together* rather than comparing two independent
+reads query and passage _together_ rather than comparing two independent
 vectors, so it is far more accurate and far too slow to run over a whole corpus
 — which is exactly why it belongs here, over a shortlist. Keep it behind
 `RERANK_ENABLED` so the evaluation harness can measure what it actually buys.
@@ -433,10 +451,10 @@ make rebuild-index   # apply-qdrant.py --recreate, then re-upsert from Mongo
 
 That target expects the ingest CLI to support two modes:
 
-| Invocation | Reads | Embeds | Writes |
-| ---------- | ----- | ------ | ------ |
-| `python -m portfolio_ai.ingest --source data/resume.json` | the content file | changed chunks only | Mongo, then Qdrant |
-| `python -m portfolio_ai.ingest --from-mongo` | `chunks` in Mongo | nothing | Qdrant only |
+| Invocation                                                | Reads             | Embeds              | Writes             |
+| --------------------------------------------------------- | ----------------- | ------------------- | ------------------ |
+| `python -m portfolio_ai.ingest --source data/resume.json` | the content file  | changed chunks only | Mongo, then Qdrant |
+| `python -m portfolio_ai.ingest --from-mongo`              | `chunks` in Mongo | nothing             | Qdrant only        |
 
 `--from-mongo` is the rebuild path and must never call the embedding model —
 if it does, the "Qdrant is disposable" property is not real.
@@ -445,19 +463,18 @@ Zero embedding calls, no content re-read, no downtime beyond the rebuild itself.
 This is what makes the two-store split safe rather than a consistency hazard —
 Qdrant holds no information that does not already exist in Mongo.
 
-
 ## 7. Open decisions
 
 1. **Reranker on the free ARM VM.** `bge-reranker-base` is ~1.1GB in memory and
    CPU-only inference on shared ARM cores may be slower than acceptable.
-   *Gate:* measure p95 rerank latency over 20 candidates on the actual VM before
+   _Gate:_ measure p95 rerank latency over 20 candidates on the actual VM before
    committing. Fallback is fusion-only, which is already decent.
 2. **Conversation memory.** Right now each question is independent. Multi-turn
    ("what about the second one?") needs query rewriting from history, which adds
-   an LLM call before retrieval and therefore a failure mode. *Recommendation:*
+   an LLM call before retrieval and therefore a failure mode. _Recommendation:_
    ship single-turn, add rewriting only if real transcripts show people trying.
 3. **`eval_runs` storage location.** Writing eval results to the production Mongo
-   from CI means exposing the database to CI. *Recommendation:* keep eval results
+   from CI means exposing the database to CI. _Recommendation:_ keep eval results
    as CI artifacts and JSON in the repo; keep the collection for local runs only.
 4. **Resume PDF as a second source.** Currently `resume.json` is the only input.
    If you later want the actual PDF ingested too, it needs its own `source` field
@@ -466,7 +483,7 @@ Qdrant holds no information that does not already exist in Mongo.
    the term/weight vector itself is produced client-side. Options: FastEmbed's
    BM25 model (adds a dependency, well-tested), or a simple tokenise + count
    with the same analyzer rules on both sides (no dependency, one more thing to
-   get subtly wrong). *Recommendation:* FastEmbed, and assert in a test that the
+   get subtly wrong). _Recommendation:_ FastEmbed, and assert in a test that the
    query and passage paths use the same tokeniser — the same class of bug as the
    bge prefix trap in §3.
 6. **Chunk-level feedback.** `turns[].feedback` exists in the schema but there is
