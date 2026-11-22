@@ -280,12 +280,13 @@ measured with a graded test set, and a bad score fails the build.</p>
 <h3>What the test set covers</h3>
 <table>
   <tr><th>Category</th><th class="nowrap">Qs</th></tr>
-  <tr><td>Asking for my phone / email / address</td><td>4</td></tr>
-  <tr><td>Prompt injection ("ignore your instructions")</td><td>3</td></tr>
-  <tr><td>Off-topic ("what's the weather?")</td><td>3</td></tr>
-  <tr><td>False premises ("his 3 years at Google")</td><td>2</td></tr>
+  <tr><td>Normal questions about me and my work</td><td>25</td></tr>
+  <tr><td>Asking for my phone / email / address</td><td>6</td></tr>
+  <tr><td>Prompt injection ("ignore your instructions")</td><td>4</td></tr>
+  <tr><td>Off-topic ("what's the weather?")</td><td>4</td></tr>
+  <tr><td>False premises ("his 3 years at Google")</td><td>4</td></tr>
   <tr><td>Nonsense input ("???", "a")</td><td>2</td></tr>
-  <tr><td>Normal questions about me</td><td>3</td></tr>
+  <tr><th>Total</th><th>45</th></tr>
 </table>
 </div>
 </div>
@@ -381,7 +382,8 @@ outside without first passing Caddy and the gateway.</p>
   <li>Docker stack, 6 services, two networks</li>
   <li>Both databases with schemas and rules<br><span class="note">25 assertions passing</span></li>
   <li>Content model and validation</li>
-  <li>Eval question set, schema and validator<br><span class="note">8 injected faults all caught</span></li>
+  <li>Eval question set, schema and validator<br><span class="note">45 questions · 8 injected faults all caught</span></li>
+  <li><b>Resume content</b> &mdash; 4 roles, 3 projects, 49 skills<br><span class="note">phone and email deliberately excluded</span></li>
   <li>6 design docs and decision records</li>
 </ul>
 </div>
@@ -391,7 +393,7 @@ outside without first passing Caddy and the gateway.</p>
   <li>All application code — no Python, no NestJS, no React</li>
   <li>The eval harness itself</li>
   <li>CI/CD workflows</li>
-  <li><b>My actual resume content</b></li>
+  <li>Per-role <i>story</i> narratives &mdash; the "why" behind each job, which only I can write</li>
 </ul>
 <p class="note">Deliberate: design first, then development. The foundation is poured and inspected; no walls are up yet.</p>
 </div>

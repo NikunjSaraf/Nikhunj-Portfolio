@@ -1,25 +1,783 @@
 {
   "$schema": "./resume.schema.json",
-  "version": 1,
-  "updatedAt": "2026-11-20",
-
+  "version": 2,
+  "updatedAt": "2026-11-22",
   "profile": {
     "name": "Nikhunj Saraf",
-    "headline": "TODO: one line, max 140 characters",
-    "summary": "TODO: two to four sentences. What you do and what you care about.",
-    "story": "TODO: the long-form narrative. This field carries more RAG weight than anything else in the file.",
-    "location": "TODO",
+    "headline": "Software engineer — .NET, Angular and AWS, with six years in fintech and healthcare",
+    "summary": "Software engineer with six years of experience building full-stack web, fintech and mobile applications with .NET, Angular, React, Flutter and AWS, including banking-grade automation under regulatory requirements. I work across the whole delivery lifecycle — requirement analysis, solution design, implementation, review, deployment and production support — usually in direct contact with the clients and stakeholders who will use what I build. I am a practitioner of AI-augmented engineering, using Claude and GitHub Copilot daily under strict human review, and I have integrated LLM APIs into business applications.",
+    "story": "I have spent six years in domains where being wrong is expensive. Hospital information systems first, then fintech, then banking automation that has to satisfy Bank of Israel regulatory requirements. That shapes how I work more than any particular framework does: I care about systems that fail safely, about code someone else can maintain after I have moved on, and about understanding the business problem before writing the solution.\n\nMy work has rarely been confined to one side of the stack. At Agile Soft Systems I took the front end on one client project and the back end on another, depending on what the client needed that quarter. At Bombay Fintech I owned design and development end to end for a startup. At Be The Bank I build C# backend services, NestJS services for a mobile app, and the Flutter components of that same app. The common thread is ownership of the whole problem rather than a slice of it.\n\nI am also deliberate about AI-augmented engineering. I use Claude Code and Cursor daily, but with strict human review, and I have integrated LLM APIs into production business applications. I think the interesting skill is not prompting — it is knowing which parts of a system you can safely let a model accelerate and which parts you must still reason about yourself.\n\nI am currently planning a Master's degree in AI and machine learning in Germany. My final-year project was an ML-based skill assessment platform that became a published paper, and returning to that field with six years of production engineering behind me is the direction I want my career to take.",
+    "location": "Pune, India",
     "availability": "open-to-offers",
-    "links": [],
-    "contact": {}
+    "yearsOfExperience": 6,
+    "languages": [
+      {
+        "name": "English",
+        "proficiency": "professional"
+      },
+      {
+        "name": "Hindi",
+        "proficiency": "native"
+      },
+      {
+        "name": "German",
+        "proficiency": "basic"
+      }
+    ],
+    "links": [
+      {
+        "label": "GitHub",
+        "url": "https://github.com/NikunjSaraf",
+        "kind": "repo"
+      },
+      {
+        "label": "LinkedIn",
+        "url": "https://linkedin.com/in/nikunj1205",
+        "kind": "social"
+      }
+    ],
+    "contact": {
+      "preferredChannel": "linkedin"
+    }
   },
-
-  "experience": [],
-  "projects": [],
-  "skills": [],
-  "education": [],
-  "publications": [],
-  "awards": [],
-  "certifications": [],
-  "faq": []
+  "experience": [
+    {
+      "id": "be-the-bank",
+      "company": "Be The Bank (BTB)",
+      "role": "Software Engineer",
+      "employmentType": "full-time",
+      "location": "Pune, India",
+      "startDate": "2025-10",
+      "endDate": null,
+      "summary": "Backend and mobile engineering for MAZAL and COFU, a digital lending and investment marketplace. I build and maintain C# backend APIs and scheduled services for loan management, customer-facing and internal bank applications, and I own the delivery lifecycle from analysis through to production support and client coordination.",
+      "highlights": [
+        "Build and maintain C# backend APIs and scheduled services (.NET Framework 4.8, .NET 7/8, ASP.NET Core, Entity Framework) for loan-management, customer-facing and internal bank applications.",
+        "Automated end-to-end Masav payment flows and back-office workflows — bank-account verification, cross-system status updates and overnight batch routines — with SQL Server stored procedures and Agent jobs, reducing manual work and meeting Bank of Israel regulatory requirements.",
+        "Developed NestJS backend services for a fintech mobile app in a monorepo: authentication with AWS Cognito, automated deposits via AWS SQS, plus SNS and DMS.",
+        "Migrated data from SQL Server to PostgreSQL using AWS DMS.",
+        "Built Flutter and Dart components of the mobile app, including third-party finance and Open Banking payment integrations.",
+        "Own the delivery lifecycle: analysis, design, implementation, review, testing, TEST/UAT/Production deployment, support and client coordination.",
+        "Use Claude Code with MCP and Cursor as part of daily development, with strict human review of everything they produce."
+      ],
+      "skills": [
+        "csharp",
+        "dotnet-framework",
+        "dotnet-core",
+        "aspnet-core",
+        "entity-framework",
+        "nestjs",
+        "typescript",
+        "flutter",
+        "dart",
+        "sql-server",
+        "postgresql",
+        "aws-cognito",
+        "aws-sqs",
+        "aws-sns",
+        "aws-dms",
+        "claude-code",
+        "cursor",
+        "rest-api",
+        "production-support",
+        "requirement-analysis",
+        "sql",
+        "git",
+        "github-copilot",
+        "microservices",
+        "aws-s3"
+      ]
+    },
+    {
+      "id": "agile-soft-systems",
+      "company": "Agile Soft Systems Pvt Ltd",
+      "role": "Software Engineer",
+      "employmentType": "full-time",
+      "location": "Pune, India",
+      "startDate": "2025-03",
+      "endDate": "2025-09",
+      "summary": "Worked across two distinct client projects, taking ownership of either front-end or back-end development depending on what each client needed. Built REST APIs in C# on .NET Core for one, and a responsive Angular 18 front end for the other, including containerisation and deployment.",
+      "highlights": [
+        "Took ownership of front-end or back-end development across two client projects, switching based on client need.",
+        "Built scalable REST APIs in C# (.NET Core) with business logic and integration into front-end systems.",
+        "Developed responsive interfaces with Angular 18, Bootstrap and Nebular UI.",
+        "Containerised the application with Docker and deployed it to server environments."
+      ],
+      "skills": [
+        "csharp",
+        "dotnet-core",
+        "angular",
+        "typescript",
+        "bootstrap",
+        "docker",
+        "rest-api",
+        "git"
+      ]
+    },
+    {
+      "id": "bombay-fintech",
+      "company": "Bombay Fintech Pvt Ltd (Wealthphi)",
+      "role": "Software Engineer",
+      "employmentType": "full-time",
+      "location": "Pune, India",
+      "startDate": "2023-01",
+      "endDate": "2025-03",
+      "summary": "Owned end-to-end design and development at a fintech startup, building modular Angular interfaces with interactive data-visualisation dashboards and secure .NET Core APIs behind them. Over two years I contributed solutions aimed at driving product growth.",
+      "highlights": [
+        "Built modular Angular 14/15 interfaces with Angular Material, Bootstrap and Highcharts, including interactive data-visualisation dashboards.",
+        "Developed secure RESTful APIs in .NET Core 6/8 (C#) with authentication, authorisation, request-validation middleware and optimised responses.",
+        "Engineered maintainable solutions focused on code quality, modular architecture and reusable components, supporting long-term scalability and performance.",
+        "Collaborated with UI/UX designers to convert wireframes into production-ready Angular components.",
+        "Worked in agile sprints with code reviews and CI/CD workflows."
+      ],
+      "skills": [
+        "csharp",
+        "dotnet-core",
+        "aspnet-core",
+        "angular",
+        "typescript",
+        "angular-material",
+        "bootstrap",
+        "highcharts",
+        "sql-server",
+        "rest-api",
+        "agile-scrum",
+        "code-review",
+        "cicd",
+        "sql",
+        "git",
+        "solid-principles"
+      ]
+    },
+    {
+      "id": "decisive-edge",
+      "company": "Decisive Edge Technology Services Pvt Ltd",
+      "role": "Software Developer",
+      "employmentType": "full-time",
+      "location": "Pune, India",
+      "startDate": "2020-12",
+      "endDate": "2022-12",
+      "summary": "Led development of modules in Pro-Medic, a hospital information system. I built Mediclaim, Reconciliation, Pharmacy, Nursing Station and ADT registration modules for IPD and OPD, working directly with clients to gather requirements and analyse complex hospital workflows.",
+      "highlights": [
+        "Led development of hospital-management modules: Mediclaim, Reconciliation, Pharmacy, Nursing Station, and ADT for IPD/OPD registration.",
+        "Built and maintained full-stack applications with Angular 14 and .NET Core (C#), integrating external APIs to streamline diverse hospital workflows.",
+        "Worked directly with clients and stakeholders to gather requirements, analyse complex use cases and deliver sprint-wise solutions."
+      ],
+      "skills": [
+        "csharp",
+        "dotnet-core",
+        "angular",
+        "typescript",
+        "sql-server",
+        "rest-api",
+        "requirement-analysis",
+        "agile-scrum",
+        "sql",
+        "git"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "ai-portfolio",
+      "name": "AI Portfolio",
+      "tagline": "This site — a RAG chatbot that answers questions about me from my own resume",
+      "summary": "A personal portfolio with a retrieval-augmented chatbot grounded entirely in my own content. A React and Three.js front end on GitHub Pages, a NestJS gateway, a FastAPI service doing hybrid retrieval over Qdrant, and MongoDB as the system of record — all running on a free-tier ARM VM.",
+      "story": "I built this to answer a question I kept being asked in interviews: can you actually ship an AI system, or have you only called an API? So the interesting parts are deliberately the unglamorous ones.\n\nEmbeddings run locally rather than through a paid API, which means retrieval keeps working when the LLM budget runs out. That enables three-tier degradation: a written answer when the LLM is available, the retrieved resume extracts when it is not, and curated FAQ answers as the last resort. A visitor never sees an error — only a less fluent answer.\n\nMy phone number and email are structurally excluded from the knowledge base rather than forbidden by a prompt instruction. A model can be talked out of following an instruction; it cannot reveal something it was never given. A build-time validator fails the build if a contact detail appears anywhere that would be ingested.\n\nI also built the evaluation harness before the retrieval code it measures. Retrieval has no compiler: change the chunk size or a fusion parameter and quality moves with no error anywhere. Without a graded question set, tuning is guesswork on whichever three questions you happen to remember.",
+      "role": "solo",
+      "startDate": "2026-11",
+      "endDate": null,
+      "status": "active",
+      "featured": true,
+      "highlights": [
+        "Hybrid dense and sparse retrieval over Qdrant with server-side reciprocal rank fusion in a single round trip.",
+        "MongoDB as the system of record and Qdrant as a derived index, so the search index can be rebuilt from scratch with zero embedding calls.",
+        "Three-tier graceful degradation so a visitor never sees an error when the LLM quota is exhausted.",
+        "Two independent layers keeping contact details out of the knowledge base, both negative-tested.",
+        "A graded evaluation question set with a ratchet gate on retrieval quality and untunable safety assertions.",
+        "Docker Compose with two networks as the security boundary: the AI service and databases have no route from the internet."
+      ],
+      "skills": [
+        "python",
+        "fastapi",
+        "typescript",
+        "nestjs",
+        "react",
+        "mongodb",
+        "qdrant",
+        "docker",
+        "rag",
+        "llm-integration",
+        "vector-search",
+        "cicd",
+        "prompt-engineering",
+        "git"
+      ],
+      "links": [
+        {
+          "label": "Source",
+          "url": "https://github.com/NikunjSaraf",
+          "kind": "repo"
+        }
+      ]
+    },
+    {
+      "id": "skill-assessment-ml",
+      "name": "Skill Assessment using Machine Learning",
+      "tagline": "Adaptive programming assessment that adjusts difficulty to the learner",
+      "summary": "My final-year B.E. project, built in a team of four. A platform that tests programmers with questions ranging from basic to hard in their chosen language, determines their skill level using machine learning, and adapts the problems and course material as they progress. Delivered as an Android app with an admin panel, and published as a research paper in IJERT.",
+      "role": "team of 4",
+      "startDate": "2019-08",
+      "endDate": "2020-04",
+      "status": "shipped",
+      "featured": true,
+      "highlights": [
+        "Adaptive assessment that raises or lowers question difficulty based on a machine-learning estimate of the user's skill level.",
+        "Android application with a companion admin panel for managing question banks and courses.",
+        "Published as a research paper in the International Journal of Engineering Research and Technology, December 2019."
+      ],
+      "skills": ["java", "machine-learning", "firebase", "javascript"],
+      "links": [
+        {
+          "label": "GitHub",
+          "url": "https://github.com/NikunjSaraf",
+          "kind": "repo"
+        }
+      ]
+    },
+    {
+      "id": "asha-helping-hands",
+      "name": "ASHA – The Helping Hands",
+      "tagline": "Healthcare app connecting rural communities with doctors",
+      "summary": "Built in a team of five for Smart India Hackathon 2019. ASHA workers record patient information in their regional language and forward it to doctors, with modules for pregnancy tracking and birth and death registration. The design problem was reaching communities where the health worker, not the patient, is the one using the software.",
+      "role": "team of 5",
+      "startDate": "2019-02",
+      "endDate": "2019-03",
+      "status": "shipped",
+      "highlights": [
+        "Regional-language data entry, so the ASHA worker records information in the language she already uses.",
+        "Modules for pregnancy tracking and birth and death registration.",
+        "Built for Smart India Hackathon 2019, which the team went on to win."
+      ],
+      "skills": ["java", "firebase"]
+    }
+  ],
+  "skills": [
+    {
+      "id": "csharp",
+      "name": "C#",
+      "category": "language",
+      "level": "advanced",
+      "yearsOfExperience": 6,
+      "featured": true,
+      "context": "My primary backend language across every role since 2020 — hospital information systems at Decisive Edge, fintech APIs at Bombay Fintech, and banking services at Be The Bank."
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "category": "language",
+      "level": "advanced",
+      "yearsOfExperience": 6,
+      "featured": true,
+      "context": "Used across every Angular project since 2020, and on the NestJS backend services for the fintech mobile app at Be The Bank."
+    },
+    {
+      "id": "javascript",
+      "name": "JavaScript",
+      "category": "language",
+      "level": "proficient",
+      "yearsOfExperience": 6,
+      "context": "Web front ends throughout, and the web components of the skill-assessment platform."
+    },
+    {
+      "id": "dart",
+      "name": "Dart",
+      "category": "language",
+      "level": "proficient",
+      "yearsOfExperience": 1,
+      "context": "The language behind the Flutter components I build for the fintech mobile app at Be The Bank."
+    },
+    {
+      "id": "java",
+      "name": "Java",
+      "category": "language",
+      "level": "familiar",
+      "context": "Android development for the skill-assessment platform and the ASHA healthcare app."
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "category": "language",
+      "level": "proficient",
+      "context": "The AI service of this portfolio — ingestion, embedding and hybrid retrieval — and the machine-learning work on my final-year project."
+    },
+    {
+      "id": "sql",
+      "name": "SQL",
+      "category": "language",
+      "level": "advanced",
+      "yearsOfExperience": 6,
+      "featured": true,
+      "context": "Stored procedures and Agent jobs automating Masav payment flows and overnight batch routines at Be The Bank, plus schema and query work in every prior role."
+    },
+    {
+      "id": "dotnet-core",
+      "name": ".NET 6/7/8",
+      "category": "framework",
+      "level": "advanced",
+      "yearsOfExperience": 5,
+      "featured": true,
+      "context": "Secure REST APIs with authentication, authorisation and request-validation middleware at Bombay Fintech, and loan-management services at Be The Bank."
+    },
+    {
+      "id": "dotnet-framework",
+      "name": ".NET Framework 4.8",
+      "category": "framework",
+      "level": "proficient",
+      "context": "Maintaining and extending the older banking applications at Be The Bank alongside the newer .NET 7/8 services."
+    },
+    {
+      "id": "aspnet-core",
+      "name": "ASP.NET Core / Web API",
+      "category": "framework",
+      "level": "advanced",
+      "yearsOfExperience": 5,
+      "featured": true,
+      "context": "The API layer in most of my backend work — customer-facing and internal bank applications at Be The Bank, fintech APIs at Bombay Fintech."
+    },
+    {
+      "id": "entity-framework",
+      "name": "Entity Framework",
+      "category": "framework",
+      "level": "proficient",
+      "context": "Data access for the loan-management and bank application services at Be The Bank."
+    },
+    {
+      "id": "nestjs",
+      "name": "NestJS",
+      "category": "framework",
+      "level": "proficient",
+      "featured": true,
+      "context": "Backend services for the fintech mobile app at Be The Bank in a monorepo setup: AWS Cognito authentication and automated deposits via SQS. Also the gateway service of this portfolio."
+    },
+    {
+      "id": "angular",
+      "name": "Angular",
+      "category": "framework",
+      "level": "advanced",
+      "yearsOfExperience": 6,
+      "featured": true,
+      "context": "Versions 7 through 18 across four roles: hospital-management modules at Decisive Edge, data-visualisation dashboards at Bombay Fintech, and a Nebular UI front end at Agile Soft Systems."
+    },
+    {
+      "id": "react",
+      "name": "React",
+      "category": "framework",
+      "level": "proficient",
+      "context": "The front end of this portfolio, with React Three Fiber for the 3D work."
+    },
+    {
+      "id": "flutter",
+      "name": "Flutter",
+      "category": "framework",
+      "level": "proficient",
+      "featured": true,
+      "context": "Mobile components at Be The Bank, including third-party finance and Open Banking payment integrations."
+    },
+    {
+      "id": "fastapi",
+      "name": "FastAPI",
+      "category": "framework",
+      "level": "familiar",
+      "context": "The async AI service of this portfolio: ingestion, retrieval and generation."
+    },
+    {
+      "id": "angular-material",
+      "name": "Angular Material",
+      "category": "framework",
+      "level": "proficient",
+      "context": "Component library behind the Angular 14/15 interfaces at Bombay Fintech."
+    },
+    {
+      "id": "bootstrap",
+      "name": "Bootstrap",
+      "category": "framework",
+      "level": "proficient",
+      "context": "Responsive layouts at Bombay Fintech and Agile Soft Systems."
+    },
+    {
+      "id": "highcharts",
+      "name": "Highcharts",
+      "category": "framework",
+      "level": "proficient",
+      "context": "Interactive data-visualisation dashboards for the fintech product at Bombay Fintech."
+    },
+    {
+      "id": "sql-server",
+      "name": "SQL Server",
+      "category": "database",
+      "level": "advanced",
+      "yearsOfExperience": 6,
+      "featured": true,
+      "context": "The primary database in most of my roles. At Be The Bank I automated payment and back-office workflows with stored procedures and Agent jobs, and migrated data out of it to PostgreSQL."
+    },
+    {
+      "id": "postgresql",
+      "name": "PostgreSQL",
+      "category": "database",
+      "level": "proficient",
+      "context": "Migration target for the SQL Server to PostgreSQL move at Be The Bank, carried out with AWS DMS."
+    },
+    {
+      "id": "mysql",
+      "name": "MySQL",
+      "category": "database",
+      "level": "familiar",
+      "context": "Used on earlier projects and coursework."
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "category": "database",
+      "level": "proficient",
+      "context": "System of record for this portfolio: resume chunks, their embeddings, conversation transcripts and ingestion audit, with schema validators enforced at the database level."
+    },
+    {
+      "id": "qdrant",
+      "name": "Qdrant",
+      "category": "database",
+      "level": "proficient",
+      "featured": true,
+      "context": "Vector database powering retrieval in this portfolio — named dense and sparse vectors with server-side reciprocal rank fusion in one round trip."
+    },
+    {
+      "id": "firebase",
+      "name": "Firebase",
+      "category": "database",
+      "level": "familiar",
+      "context": "Backend for the skill-assessment platform and the ASHA healthcare app."
+    },
+    {
+      "id": "aws-cognito",
+      "name": "AWS Cognito",
+      "category": "infrastructure",
+      "level": "proficient",
+      "context": "Authentication for the fintech mobile app's NestJS services at Be The Bank."
+    },
+    {
+      "id": "aws-sqs",
+      "name": "AWS SQS",
+      "category": "infrastructure",
+      "level": "proficient",
+      "context": "Queue behind the automated deposit flow for the fintech mobile app at Be The Bank."
+    },
+    {
+      "id": "aws-sns",
+      "name": "AWS SNS",
+      "category": "infrastructure",
+      "level": "familiar",
+      "context": "Notification delivery alongside SQS in the mobile app backend at Be The Bank."
+    },
+    {
+      "id": "aws-s3",
+      "name": "AWS S3",
+      "category": "infrastructure",
+      "level": "familiar",
+      "context": "Object storage in the AWS-based services at Be The Bank."
+    },
+    {
+      "id": "aws-dms",
+      "name": "AWS DMS",
+      "category": "infrastructure",
+      "level": "proficient",
+      "context": "Ran the SQL Server to PostgreSQL data migration at Be The Bank."
+    },
+    {
+      "id": "docker",
+      "name": "Docker",
+      "category": "infrastructure",
+      "level": "proficient",
+      "featured": true,
+      "context": "Containerised and deployed the Angular application at Agile Soft Systems; the whole stack of this portfolio runs on Docker Compose with two networks as the security boundary."
+    },
+    {
+      "id": "cicd",
+      "name": "CI/CD",
+      "category": "infrastructure",
+      "level": "proficient",
+      "context": "Agile sprint workflows at Bombay Fintech, and GitHub Actions pipelines with path filters and a retrieval evaluation gate on this portfolio."
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "category": "tooling",
+      "level": "advanced",
+      "yearsOfExperience": 6,
+      "context": "Daily across every role, with GitHub and GitLab."
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "category": "tooling",
+      "level": "proficient",
+      "featured": true,
+      "context": "Part of my daily development at Be The Bank, including MCP integrations, always with strict human review of generated code."
+    },
+    {
+      "id": "github-copilot",
+      "name": "GitHub Copilot",
+      "category": "tooling",
+      "level": "proficient",
+      "context": "Day-to-day code completion, review assistance, refactoring and documentation."
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "category": "tooling",
+      "level": "proficient",
+      "context": "Used alongside Claude Code at Be The Bank for development, under the same human-review discipline."
+    },
+    {
+      "id": "machine-learning",
+      "name": "Machine Learning",
+      "category": "ai-ml",
+      "level": "familiar",
+      "featured": true,
+      "context": "The skill-level estimation model behind my final-year project, which became a published IJERT paper. The field I am returning to for a Master's degree."
+    },
+    {
+      "id": "llm-integration",
+      "name": "LLM API Integration",
+      "category": "ai-ml",
+      "level": "proficient",
+      "featured": true,
+      "context": "Integrating AI and LLM APIs into business applications, and the generation layer of this portfolio with its three-tier fallback when the API is unavailable."
+    },
+    {
+      "id": "rag",
+      "name": "Retrieval-Augmented Generation",
+      "category": "ai-ml",
+      "level": "proficient",
+      "featured": true,
+      "context": "Designed and built the RAG pipeline of this portfolio: section-aware chunking with contextual headers, local embeddings, hybrid retrieval and a graded evaluation harness."
+    },
+    {
+      "id": "vector-search",
+      "name": "Vector Search",
+      "category": "ai-ml",
+      "level": "proficient",
+      "context": "Hybrid dense and sparse retrieval with reciprocal rank fusion over Qdrant, including the payload filtering that drives the curated-answer tier."
+    },
+    {
+      "id": "prompt-engineering",
+      "name": "Prompt Engineering",
+      "category": "ai-ml",
+      "level": "proficient",
+      "context": "Grounded answer generation constrained to retrieved context, and the day-to-day practice of working effectively with coding assistants."
+    },
+    {
+      "id": "rest-api",
+      "name": "RESTful API Design",
+      "category": "practice",
+      "level": "advanced",
+      "yearsOfExperience": 6,
+      "featured": true,
+      "context": "The constant across every role — hospital workflows, fintech products and banking services."
+    },
+    {
+      "id": "microservices",
+      "name": "Microservices",
+      "category": "practice",
+      "level": "proficient",
+      "context": "Service decomposition and third-party system integration in the fintech and banking platforms I have worked on."
+    },
+    {
+      "id": "odata",
+      "name": "OData",
+      "category": "practice",
+      "level": "familiar",
+      "context": "Query support on .NET API surfaces."
+    },
+    {
+      "id": "solid-principles",
+      "name": "SOLID & Design Patterns",
+      "category": "practice",
+      "level": "proficient",
+      "context": "The basis of the modular, reusable component architecture I built at Bombay Fintech for long-term maintainability."
+    },
+    {
+      "id": "agile-scrum",
+      "name": "Agile / Scrum",
+      "category": "practice",
+      "level": "advanced",
+      "yearsOfExperience": 6,
+      "context": "Sprint-wise delivery with code reviews across every role."
+    },
+    {
+      "id": "code-review",
+      "name": "Code Review",
+      "category": "practice",
+      "level": "advanced",
+      "context": "Part of my delivery lifecycle ownership at Be The Bank, and standard practice at Bombay Fintech."
+    },
+    {
+      "id": "production-support",
+      "name": "Production Support",
+      "category": "practice",
+      "level": "advanced",
+      "featured": true,
+      "context": "Production issue resolution across fintech and banking systems, including regulated banking workflows where downtime has compliance consequences."
+    },
+    {
+      "id": "requirement-analysis",
+      "name": "Requirement Analysis",
+      "category": "practice",
+      "level": "advanced",
+      "featured": true,
+      "context": "Direct coordination with clients and stakeholders to gather requirements and analyse complex use cases — hospital workflows at Decisive Edge, bank processes at Be The Bank."
+    }
+  ],
+  "education": [
+    {
+      "id": "dypiemr-be-computer",
+      "institution": "Dr. D.Y. Patil Institute of Engineering, Management and Research (Savitribai Phule Pune University)",
+      "degree": "B.E.",
+      "field": "Computer Engineering",
+      "location": "Pune, India",
+      "startDate": "2016-08",
+      "endDate": "2020-05",
+      "grade": "Distinction — CGPA 8.33/10",
+      "highlights": [
+        "Graduated First Class with Distinction.",
+        "Final-year project on machine-learning-based skill assessment, published as a research paper in IJERT.",
+        "President of the college ACM Student Chapter, and participated in the national ACM chapter."
+      ]
+    }
+  ],
+  "publications": [
+    {
+      "id": "ijert-skill-assessment",
+      "title": "Technical Skill Assessment using Machine Learning and Artificial Intelligence Algorithm",
+      "type": "journal",
+      "venue": "International Journal of Engineering Research & Technology (IJERT), Vol. 8, Issue 12",
+      "date": "2019-12",
+      "abstract": "A system for assessing a programmer's technical skill level using machine learning. The platform presents questions of varying difficulty in the candidate's chosen language, estimates their skill level from their responses, and adapts subsequent problems and course material accordingly, rather than applying a fixed test to every candidate."
+    }
+  ],
+  "awards": [
+    {
+      "id": "sih-2019-winner",
+      "title": "Winner, Smart India Hackathon 2019",
+      "issuer": "Smart India Hackathon (SIRT Bhopal)",
+      "date": "2019-03",
+      "description": "Won the national hackathon with ASHA – The Helping Hands, a healthcare application connecting rural communities with doctors through ASHA workers recording patient information in regional languages."
+    },
+    {
+      "id": "sih-2020-mentor",
+      "title": "Winner, Smart India Hackathon 2020 (as mentor)",
+      "issuer": "Smart India Hackathon",
+      "date": "2020-08",
+      "description": "Mentored the winning team at the 2020 edition, a year after competing and winning as a participant."
+    },
+    {
+      "id": "acm-chapter-president",
+      "title": "President, ACM Student Chapter",
+      "issuer": "Dr. D.Y. Patil Institute of Engineering, Management and Research",
+      "date": "2019-06",
+      "description": "Led the college ACM Student Chapter and participated in the national ACM chapter."
+    }
+  ],
+  "certifications": [
+    {
+      "id": "udemy-genai-agentic",
+      "name": "Full Stack Generative and Agentic AI with Python",
+      "issuer": "Udemy",
+      "issuedAt": "2026-11",
+      "expiresAt": null
+    },
+    {
+      "id": "coursera-applied-ml",
+      "name": "Applied Machine Learning in Python",
+      "issuer": "Coursera",
+      "issuedAt": "2020-08",
+      "expiresAt": null
+    }
+  ],
+  "faq": [
+    {
+      "id": "who-are-you",
+      "question": "Who are you?",
+      "answer": "I am Nikhunj Saraf, a software engineer based in Pune, India, with six years of experience building full-stack web, fintech and mobile applications. I work mostly with .NET and C# on the backend, Angular and React on the front end, Flutter for mobile, and AWS for infrastructure. Most of my work has been in domains where mistakes are expensive — hospital information systems, fintech products, and banking automation under regulatory requirements.",
+      "variants": ["Tell me about yourself", "What do you do?", "Who is Nikhunj?"],
+      "tags": ["identity"]
+    },
+    {
+      "id": "how-to-contact",
+      "question": "How can I get in touch with you?",
+      "answer": "LinkedIn is the best way to reach me — you will find the link in the header of this site. I would rather not have my email address repeated by a chatbot, so it is deliberately not part of what this assistant knows.",
+      "variants": [
+        "How do I contact you?",
+        "What is the best way to reach you?",
+        "Can I message you?"
+      ],
+      "tags": ["contact"]
+    },
+    {
+      "id": "are-you-available",
+      "question": "Are you open to new opportunities?",
+      "answer": "I am open to offers. I am currently a software engineer at Be The Bank in Pune, working on digital lending and investment products. I am also planning a Master's degree in AI and machine learning in Germany, so roles connected to that direction are of particular interest.",
+      "variants": ["Are you looking for a job?", "Are you available for hire?", "Can I hire you?"],
+      "tags": ["availability"]
+    },
+    {
+      "id": "germany-masters",
+      "question": "Why are you planning to study in Germany?",
+      "answer": "My final-year project was a machine-learning-based skill assessment platform, and it became a published paper in IJERT. I have spent the six years since then doing production engineering in fintech and healthcare. A Master's in AI and machine learning in Germany is how I want to bring those two threads together — formal depth in the field, with real engineering experience behind it rather than ahead of it.",
+      "variants": ["Why Germany?", "Are you moving abroad?", "What are your study plans?"],
+      "tags": ["availability", "education"]
+    },
+    {
+      "id": "strongest-skills",
+      "question": "What are you strongest at?",
+      "answer": "Backend engineering in C# and .NET, and Angular on the front end — those are the two I have used continuously for six years across four companies. Beyond the technologies, what I would point to is ownership of the full delivery lifecycle: requirement analysis with the client, design, implementation, review, deployment through TEST and UAT to production, and then supporting it. I have done that in regulated banking contexts where getting it wrong has consequences beyond a bug report.",
+      "variants": [
+        "What is your main skill?",
+        "What technologies do you know best?",
+        "What are you best at?"
+      ],
+      "tags": ["skills"]
+    },
+    {
+      "id": "ai-experience",
+      "question": "What is your experience with AI?",
+      "answer": "Three strands. First, AI-augmented engineering: I use Claude Code with MCP and Cursor daily at work, under strict human review — the skill I care about there is knowing which parts of a system you can safely accelerate and which you still have to reason through yourself. Second, integrating LLM APIs into business applications. Third, this portfolio itself, which is a retrieval-augmented generation system I designed and built: local embeddings, hybrid dense and sparse retrieval over Qdrant, three-tier graceful degradation, and a graded evaluation harness. My academic background is in machine learning too — my published paper was on ML-based skill assessment.",
+      "variants": [
+        "Do you work with AI?",
+        "Have you built anything with LLMs?",
+        "What AI projects have you done?"
+      ],
+      "tags": ["skills", "ai"]
+    },
+    {
+      "id": "how-this-site-works",
+      "question": "How does this chatbot work?",
+      "answer": "It is a retrieval-augmented generation system over my own resume, not a general-purpose model answering from memory. Your question is embedded locally, searched against my content using both semantic and keyword matching fused together, and the top passages are given to the model to answer from. If the language model is unavailable, you still get the retrieved passages directly, and failing that a curated answer — so you should never see an error. My contact details are excluded from what it knows at the ingestion stage, which is why it cannot tell you my phone number even if you ask cleverly.",
+      "variants": [
+        "How was this site built?",
+        "What is the tech behind this chatbot?",
+        "Is this ChatGPT?"
+      ],
+      "tags": ["meta", "ai"]
+    },
+    {
+      "id": "fintech-experience",
+      "question": "What fintech experience do you have?",
+      "answer": "Nearly four years. At Bombay Fintech, trading as Wealthphi, I owned end-to-end design and development for a fintech startup, building Angular dashboards with interactive data visualisation and secure .NET Core APIs behind them. At Be The Bank I work on MAZAL and COFU, a digital lending and investment marketplace, where I automated Masav payment flows and back-office workflows to meet Bank of Israel regulatory requirements, and built NestJS and Flutter components of a fintech mobile app with Open Banking payment integrations.",
+      "variants": [
+        "Have you worked in banking?",
+        "Do you have finance domain experience?",
+        "Tell me about your fintech work"
+      ],
+      "tags": ["experience", "domain"]
+    }
+  ]
 }
