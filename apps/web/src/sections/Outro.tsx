@@ -2,7 +2,7 @@ import { profile, resume } from '@/lib/resume';
 
 export function Outro({ onAsk }: { onAsk: (q: string) => void }) {
   return (
-    <footer className="outro">
+    <footer className="outro" id="outro">
       <div className="outro-inner">
         <h2 className="outro-title">
           Still curious?

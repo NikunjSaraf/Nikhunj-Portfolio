@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { Tilt } from '@/components/Tilt';
 import type { Card, Rail as RailModel } from '@/lib/catalog';
 
 /**
@@ -116,38 +117,41 @@ function Poster({
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.5, delay, ease: [0.16, 1, 0.3, 1] }}
     >
-      <button className="poster-face" onClick={onOpen}>
-        <span className="poster-glow" />
+      <Tilt className="poster-tilt">
+        <button className="poster-face" onClick={onOpen}>
+          <span className="poster-glow" />
+          <span className="poster-sheen" />
 
-        <span className="poster-top">
-          <span className="poster-kicker mono">
-            {card.live && <span className="poster-live" />}
-            {card.kicker}
+          <span className="poster-top">
+            <span className="poster-kicker mono">
+              {card.live && <span className="poster-live" />}
+              {card.kicker}
+            </span>
+            {card.meta && <span className="poster-meta mono">{card.meta}</span>}
           </span>
-          {card.meta && <span className="poster-meta mono">{card.meta}</span>}
-        </span>
 
-        <span className="poster-body">
-          <span className="poster-title">{card.title}</span>
-          {card.subtitle && <span className="poster-sub">{card.subtitle}</span>}
-          <span className="poster-blurb">{card.blurb}</span>
-        </span>
-
-        {card.tags && card.tags.length > 0 && (
-          <span className="poster-tags">
-            {card.tags.slice(0, 4).map((t) => (
-              <span key={t} className="chip">
-                {t}
-              </span>
-            ))}
-            {card.tags.length > 4 && (
-              <span className="chip chip-more">+{card.tags.length - 4}</span>
-            )}
+          <span className="poster-body">
+            <span className="poster-title">{card.title}</span>
+            {card.subtitle && <span className="poster-sub">{card.subtitle}</span>}
+            <span className="poster-blurb">{card.blurb}</span>
           </span>
-        )}
 
-        <span className="poster-open mono">open ↗</span>
-      </button>
+          {card.tags && card.tags.length > 0 && (
+            <span className="poster-tags">
+              {card.tags.slice(0, 4).map((t) => (
+                <span key={t} className="chip">
+                  {t}
+                </span>
+              ))}
+              {card.tags.length > 4 && (
+                <span className="chip chip-more">+{card.tags.length - 4}</span>
+              )}
+            </span>
+          )}
+
+          <span className="poster-open mono">open ↗</span>
+        </button>
+      </Tilt>
 
       {/* The hook. Every card is a question waiting to be asked, and the
           invitation sits on the card rather than in a corner of the screen. */}

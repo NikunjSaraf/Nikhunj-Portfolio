@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CHAT_LIMITS, type AnswerTier, type Citation } from '@portfolio/contracts';
 import { IS_MOCK, newSessionId, sendMessage } from '@/lib/chatClient';
 import { SUGGESTED_QUESTIONS } from '@/lib/mockChat';
+import { lensById, type LensId } from '@/lib/lens';
 import { cardById } from '@/lib/catalog';
 import { profile } from '@/lib/resume';
 import type { Card } from '@/lib/catalog';
@@ -30,15 +31,24 @@ const TIER_META: Record<AnswerTier, { label: string; hint: string }> = {
 export function Spotlight({
   open,
   seed,
+  lens,
   onClose,
   onOpenCard,
 }: {
   open: boolean;
   /** A question to ask immediately on open, from a card's "ask about this". */
   seed: string | null;
+  lens: LensId | null;
   onClose: () => void;
   onOpenCard: (card: Card) => void;
 }) {
+  // Lens questions first, then the standing set — including the PII probe,
+  // which stays on offer in every lens because it is the best demonstration
+  // the site has.
+  const suggestions = [
+    ...((lens ? lensById.get(lens)?.questions : null) ?? []),
+    ...SUGGESTED_QUESTIONS.slice(-1),
+  ].slice(0, 5);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -180,7 +190,7 @@ export function Spotlight({
                 <div className="spot-empty">
                   <span className="spot-empty-label mono">try asking</span>
                   <div className="spot-chips">
-                    {SUGGESTED_QUESTIONS.map((q) => (
+                    {suggestions.map((q) => (
                       <button key={q} className="spot-chip" onClick={() => ask(q)}>
                         {q}
                       </button>

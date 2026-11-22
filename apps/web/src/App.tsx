@@ -1,23 +1,55 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Hero } from '@/sections/Hero';
-import { Intro } from '@/sections/Intro';
-import { Outro } from '@/sections/Outro';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Boot } from '@/components/Boot';
+import { LensSelect } from '@/components/LensSelect';
+import { Cursor } from '@/components/Cursor';
+import { SideRail } from '@/components/SideRail';
+import { StatusBar } from '@/components/StatusBar';
+import { TopBar } from '@/components/TopBar';
 import { Rail } from '@/components/Rail';
 import { Detail } from '@/components/Detail';
 import { Spotlight } from '@/components/Spotlight';
-import { TopBar } from '@/components/TopBar';
+import { Hero } from '@/sections/Hero';
+import { Intro } from '@/sections/Intro';
+import { Outro } from '@/sections/Outro';
 import { rails, type Card } from '@/lib/catalog';
+import { lensById, recallLens, rememberLens, type LensId } from '@/lib/lens';
+import { setFocus, setProgress, setStage, useStage } from '@/lib/stage';
 
-/**
- * three.js is ~266kB gzipped — more than the rest of the app combined, for a
- * decorative background. Lazy so content paints first.
- */
 const Scene = lazy(() => import('@/components/Scene').then((m) => ({ default: m.Scene })));
 
+const SESSION_KEY = 'portfolio.booted';
+
 export default function App() {
+  const { stage } = useStage();
+  const [lens, setLens] = useState<LensId | null>(null);
   const [spotOpen, setSpotOpen] = useState(false);
   const [seed, setSeed] = useState<string | null>(null);
   const [card, setCard] = useState<Card | null>(null);
+
+  // The boot sequence is an arrival, not a toll booth: once per tab, and a
+  // returning visitor with a remembered lens goes straight to the console.
+  useEffect(() => {
+    let booted = false;
+    try {
+      booted = sessionStorage.getItem(SESSION_KEY) === '1';
+    } catch {
+      /* storage blocked — show the sequence, it is only four seconds */
+    }
+    const remembered = recallLens();
+    if (booted && remembered) {
+      setLens(remembered);
+      setStage('console');
+      setFocus(2);
+    }
+  }, []);
+
+  const ordered = useMemo(() => {
+    const l = lens ? lensById.get(lens) : null;
+    if (!l) return rails;
+    const byId = new Map(rails.map((r) => [r.id, r]));
+    return l.order.map((id) => byId.get(id)).filter((r): r is NonNullable<typeof r> => Boolean(r));
+  }, [lens]);
 
   const ask = useCallback((question: string) => {
     setSeed(question || null);
@@ -29,19 +61,64 @@ export default function App() {
     setSeed(null);
   }, []);
 
-  // ⌘K / Ctrl+K opens the assistant from anywhere. The shortcut is advertised
-  // on the hero button and in the top bar, so it is discoverable rather than
-  // a secret for people who happen to try it.
+  const pickLens = useCallback((id: LensId) => {
+    setLens(id);
+    rememberLens(id);
+    setStage('console');
+    setFocus(2);
+  }, []);
+
+  // Scroll drives both the camera station and the progress ring. One passive
+  // listener, both derived from the same measurement.
+  useEffect(() => {
+    if (stage !== 'console') return;
+    const onScroll = () => {
+      const max = document.body.scrollHeight - innerHeight;
+      const p = max > 0 ? Math.min(1, scrollY / max) : 0;
+      setProgress(p);
+
+      const marks = ['hero', ...ordered.map((r) => r.id), 'outro'];
+      let active = 0;
+      for (let i = 0; i < marks.length; i += 1) {
+        const el = document.getElementById(marks[i]!);
+        if (el && el.getBoundingClientRect().top <= innerHeight * 0.45) active = i;
+      }
+      setFocus(2 + active);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [stage, ordered]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setSpotOpen((o) => !o);
+        if (stage === 'console') setSpotOpen((o) => !o);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [stage]);
+
+  const dests = useMemo(
+    () => [
+      { id: 'hero', label: 'Top' },
+      ...ordered.map((r) => ({
+        id: r.id,
+        label: r.title
+          .replace('Where he has worked', 'Work')
+          .replace('Things he has built', 'Built')
+          .replace('What he works with', 'Stack'),
+      })),
+      { id: 'outro', label: 'Ask' },
+    ],
+    [ordered],
+  );
 
   return (
     <>
@@ -49,26 +126,65 @@ export default function App() {
         <Scene />
       </Suspense>
       <div className="grain" aria-hidden="true" />
+      <Cursor />
 
-      <TopBar onAsk={() => ask('')} />
+      <AnimatePresence mode="wait">
+        {stage === 'boot' && (
+          <Boot
+            key="boot"
+            onDone={() => {
+              try {
+                sessionStorage.setItem(SESSION_KEY, '1');
+              } catch {
+                /* ignore */
+              }
+              setStage('lens');
+              setFocus(1);
+            }}
+          />
+        )}
+        {stage === 'lens' && <LensSelect key="lens" onPick={pickLens} />}
+      </AnimatePresence>
 
-      <main className="main">
-        <Hero onAsk={ask} />
-        <Intro onAsk={ask} />
+      {stage === 'console' && (
+        <motion.div
+          className="console"
+          initial={{ opacity: 0, scale: 1.015 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <TopBar dests={dests} onAsk={() => ask('')} />
+          <SideRail
+            dests={dests}
+            lens={lens ?? 'curious'}
+            onChangeLens={() => {
+              setStage('lens');
+              setFocus(1);
+            }}
+          />
 
-        <div className="rails">
-          {rails.map((rail, i) => (
-            <Rail key={rail.id} rail={rail} index={i + 1} onOpen={setCard} onAsk={ask} />
-          ))}
-        </div>
+          <main className="main">
+            <Hero onAsk={ask} lens={lens} />
+            <Intro onAsk={ask} />
 
-        <Outro onAsk={ask} />
-      </main>
+            <div className="rails">
+              {ordered.map((rail, i) => (
+                <Rail key={rail.id} rail={rail} index={i + 1} onOpen={setCard} onAsk={ask} />
+              ))}
+            </div>
+
+            <Outro onAsk={ask} />
+          </main>
+
+          <StatusBar onAsk={() => ask('')} />
+        </motion.div>
+      )}
 
       <Detail card={card} onClose={() => setCard(null)} onAsk={ask} />
       <Spotlight
         open={spotOpen}
         seed={seed}
+        lens={lens}
         onClose={closeSpot}
         onOpenCard={(c) => {
           closeSpot();

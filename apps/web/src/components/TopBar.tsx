@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react';
 import { profile } from '@/lib/resume';
-import { rails } from '@/lib/catalog';
 
-export function TopBar({ onAsk }: { onAsk: () => void }) {
+/**
+ * The top chrome. Takes its destinations from the app rather than reading the
+ * rails directly, so the order follows the chosen lens — otherwise picking
+ * "Hiring" would reorder the page while the nav kept insisting on the old
+ * sequence.
+ */
+export function TopBar({
+  dests,
+  onAsk,
+}: {
+  dests: Array<{ id: string; label: string }>;
+  onAsk: () => void;
+}) {
   const [solid, setSolid] = useState(false);
 
   useEffect(() => {
@@ -14,18 +25,15 @@ export function TopBar({ onAsk }: { onAsk: () => void }) {
 
   return (
     <header className={`topbar ${solid ? 'topbar-solid' : ''}`}>
-      <a href="#top" className="topbar-brand">
+      <a href="#hero" className="topbar-brand">
         <span className="topbar-mark">◈</span>
         <span className="topbar-name">{profile.name}</span>
       </a>
 
       <nav className="topbar-nav" aria-label="Sections">
-        {rails.map((r) => (
-          <a key={r.id} href={`#${r.id}`} className="topbar-link">
-            {r.title
-              .replace('Where he has worked', 'Work')
-              .replace('Things he has built', 'Built')
-              .replace('What he works with', 'Stack')}
+        {dests.slice(1, -1).map((d) => (
+          <a key={d.id} href={`#${d.id}`} className="topbar-link">
+            {d.label}
           </a>
         ))}
       </nav>
