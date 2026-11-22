@@ -10,7 +10,7 @@
 # static artifact on GitHub Pages, not a container in the stack.
 # =============================================================================
 
-ARG NODE_VERSION=24
+ARG NODE_VERSION=26
 
 FROM node:${NODE_VERSION}-alpine AS base
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
