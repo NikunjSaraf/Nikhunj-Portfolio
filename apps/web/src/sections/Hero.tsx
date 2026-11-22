@@ -1,66 +1,120 @@
 import { motion } from 'framer-motion';
-import { AVAILABILITY_LABEL, profile } from '@/lib/resume';
+import { AVAILABILITY_LABEL, experience, profile, projects, skills } from '@/lib/resume';
 
-export function Hero({ onOpenChat }: { onOpenChat: () => void }) {
-  const [first, ...rest] = profile.name.split(' ');
+const word = {
+  hidden: { opacity: 0, y: '0.4em', filter: 'blur(8px)' },
+  show: { opacity: 1, y: 0, filter: 'blur(0px)' },
+};
+
+export function Hero({ onAsk }: { onAsk: (q: string) => void }) {
+  const parts = profile.name.split(' ');
+  const years = profile.yearsOfExperience ?? 6;
+
+  const facts = [
+    { v: `${years}+`, l: 'years' },
+    { v: String(experience.length), l: 'companies' },
+    { v: String(projects.length), l: 'projects' },
+    { v: String(skills.length), l: 'technologies' },
+  ];
 
   return (
     <section className="hero" id="top">
-      <div className="container hero-inner">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
+      <div className="hero-inner">
+        {profile.availability && (
+          <motion.div
+            className="hero-status"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.1, duration: 0.6 }}
+          >
+            <span className="hero-pulse" />
+            <span className="mono">
+              {AVAILABILITY_LABEL[profile.availability]} · {profile.location}
+            </span>
+          </motion.div>
+        )}
+
+        {/* Each word animates in separately — the name is the one piece of
+            theatre on the page, so it gets the budget. */}
+        <h1 className="hero-name">
+          {parts.map((p, i) => (
+            <motion.span
+              key={p}
+              className={i === parts.length - 1 ? 'hero-word hero-word-lit' : 'hero-word'}
+              variants={word}
+              initial="hidden"
+              animate="show"
+              transition={{
+                delay: 0.15 + i * 0.12,
+                duration: 0.9,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+            >
+              {p}
+            </motion.span>
+          ))}
+        </h1>
+
+        <motion.p
+          className="hero-line"
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ delay: 0.5, duration: 0.7 }}
         >
-          {profile.availability && (
-            <div className="hero-status">
-              <span className="hero-status-pulse" />
-              {AVAILABILITY_LABEL[profile.availability]}
-              {profile.location && <span className="hero-status-sep">·</span>}
-              {profile.location}
-            </div>
-          )}
+          {profile.headline}
+        </motion.p>
 
-          <h1 className="hero-name">
-            {first}
-            <span className="hero-name-rest"> {rest.join(' ')}</span>
-          </h1>
+        <motion.div
+          className="hero-cta"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.65, duration: 0.7 }}
+        >
+          {/* The primary action on the page is to ASK, not to scroll. It is
+              styled as an input so the affordance is unmistakable. */}
+          <button className="hero-ask" onClick={() => onAsk('')}>
+            <span className="hero-ask-mark">◈</span>
+            <span className="hero-ask-text">
+              Ask me anything about my work
+              <span className="hero-ask-caret" />
+            </span>
+            <kbd className="hero-ask-kbd mono">⌘K</kbd>
+          </button>
 
-          <p className="hero-headline">{profile.headline}</p>
-          <p className="hero-summary">{profile.summary}</p>
-
-          <div className="hero-actions">
-            <button className="btn btn-primary" onClick={onOpenChat}>
-              Ask the assistant
-              <span className="btn-arrow">→</span>
-            </button>
-            <a className="btn btn-ghost" href="#experience">
-              See my work
-            </a>
+          <div className="hero-seeds">
+            {['What kind of engineer is he?', 'What has he built?', 'Why Germany?'].map((q) => (
+              <button key={q} className="hero-seed" onClick={() => onAsk(q)}>
+                {q}
+              </button>
+            ))}
           </div>
+        </motion.div>
 
-          {profile.links && profile.links.length > 0 && (
-            <div className="hero-links">
-              {profile.links.map((l) => (
-                <a key={l.url} href={l.url} target="_blank" rel="noreferrer noopener">
-                  {l.label}
-                  <span className="hero-link-arrow">↗</span>
-                </a>
-              ))}
+        <motion.div
+          className="hero-facts"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.9, duration: 0.8 }}
+        >
+          {facts.map((f) => (
+            <div key={f.l} className="hero-fact">
+              <span className="hero-fact-v">{f.v}</span>
+              <span className="hero-fact-l mono">{f.l}</span>
             </div>
-          )}
+          ))}
         </motion.div>
       </div>
 
-      <motion.div
+      <motion.a
+        href="#work"
         className="hero-scroll"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 1.2, duration: 0.8 }}
+        transition={{ delay: 1.4, duration: 0.8 }}
       >
+        <span className="hero-scroll-label mono">or browse</span>
         <span className="hero-scroll-line" />
-        <span className="hero-scroll-label">scroll</span>
-      </motion.div>
+      </motion.a>
     </section>
   );
 }
