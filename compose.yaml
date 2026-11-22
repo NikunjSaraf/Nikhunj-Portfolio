@@ -178,6 +178,12 @@ services:
       RATE_LIMIT_TTL_SECONDS: ${RATE_LIMIT_TTL_SECONDS}
       RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS}
       MAX_QUESTION_LENGTH: ${MAX_QUESTION_LENGTH}
+      ANSWER_CACHE_MAX: ${ANSWER_CACHE_MAX}
+      ANSWER_CACHE_TTL_SECONDS: ${ANSWER_CACHE_TTL_SECONDS}
+      AI_REQUEST_TIMEOUT_MS: ${AI_REQUEST_TIMEOUT_MS}
+      # The gateway writes exactly one collection — `visitors` — and reads
+      # none on the request path. See ADR-0007.
+      MONGODB_URI: ${MONGODB_URI}
     depends_on:
       ai-service:
         condition: service_healthy
