@@ -1,41 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { profile, resume, skills, experience, projects } from '@/lib/resume';
+import { profile, experience, projects, skills } from '@/lib/resume';
 
 /**
  * The arrival.
  *
- * A portfolio that drops you straight into content gives you nothing to have
- * arrived FROM. This is four seconds of passage: a system reporting that it is
- * coming up, then the name resolving out of noise.
+ * An earlier version showed the real loading log — "indexing experience …
+ * 4 roles". It was honest but wrong for the audience: a recruiter does not
+ * want to watch a console boot. The work still happens, it just happens
+ * behind something worth looking at.
  *
- * Three rules it has to obey or it becomes an obstacle:
- *   - skippable at any moment, by any key, click or scroll
- *   - shown once per session, not on every navigation
- *   - every line is TRUE — real counts from the real resume, not fake telemetry
+ * What replaces it is still true. The three words are the domains he has
+ * actually worked in, and the counts come from the resume, not from a
+ * decorative loop.
+ *
+ * Rules it must obey or it becomes an obstacle: skippable by any input, shown
+ * once per tab, and under four seconds.
  */
 
-const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/\\<>[]{}=+*#%@';
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
-interface Line {
-  at: number;
-  label: string;
-  value: string;
-}
+const WORDS = [
+  { at: 150, text: 'fintech' },
+  { at: 700, text: 'banking' },
+  { at: 1250, text: 'healthcare' },
+];
+
+const NAME_AT = 1900;
+const TOTAL = 3900;
 
 export function Boot({ onDone }: { onDone: () => void }) {
   const [elapsed, setElapsed] = useState(0);
   const done = useRef(false);
-
-  const lines: Line[] = [
-    { at: 260, label: 'loading content model', value: `v${resume.version}` },
-    { at: 620, label: 'indexing experience', value: `${experience.length} roles` },
-    { at: 900, label: 'indexing projects', value: `${projects.length} entries` },
-    { at: 1180, label: 'indexing capabilities', value: `${skills.length} skills` },
-    { at: 1500, label: 'embedding model', value: 'bge-small · local' },
-    { at: 1820, label: 'contact details', value: 'excluded' },
-    { at: 2150, label: 'assistant', value: 'ready' },
-  ];
 
   const finish = () => {
     if (done.current) return;
@@ -49,7 +45,7 @@ export function Boot({ onDone }: { onDone: () => void }) {
     const tick = () => {
       const t = performance.now() - started;
       setElapsed(t);
-      if (t > 4200) {
+      if (t > TOTAL) {
         finish();
         return;
       }
@@ -57,8 +53,6 @@ export function Boot({ onDone }: { onDone: () => void }) {
     };
     raf = requestAnimationFrame(tick);
 
-    // Any input at all skips. Someone who has seen it once should never be
-    // held by it again, and someone impatient should not have to find a button.
     const skip = () => finish();
     window.addEventListener('keydown', skip);
     window.addEventListener('pointerdown', skip);
@@ -72,58 +66,80 @@ export function Boot({ onDone }: { onDone: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const visible = lines.filter((l) => elapsed > l.at);
-  const nameAt = 2400;
+  const showName = elapsed > NAME_AT;
 
   return (
     <motion.div
       className="boot"
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, filter: 'blur(14px)' }}
-      transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+      exit={{ opacity: 0, filter: 'blur(16px)', scale: 1.03 }}
+      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
     >
       <div className="boot-inner">
-        <ul className="boot-log">
-          {visible.map((l) => (
-            <motion.li
-              key={l.label}
-              className="boot-line"
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              <span className="boot-ok">✓</span>
-              <span className="boot-label">{l.label}</span>
-              <span className="boot-dots" />
-              <span className="boot-value">{l.value}</span>
-            </motion.li>
-          ))}
-          {elapsed < nameAt && <li className="boot-line boot-cursor">▌</li>}
-        </ul>
+        {/* Each word rises, holds, and leaves before the next arrives, so they
+            read as a sequence rather than a list. */}
+        {!showName && (
+          <div className="boot-words">
+            {WORDS.map((w) => {
+              const t = elapsed - w.at;
+              if (t < 0 || t > 760) return null;
+              return (
+                <motion.span
+                  key={w.text}
+                  className="boot-word"
+                  initial={{ opacity: 0, y: 18, filter: 'blur(10px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  {w.text}
+                </motion.span>
+              );
+            })}
+          </div>
+        )}
 
-        {elapsed > nameAt && (
+        {showName && (
           <div className="boot-reveal">
-            <Scramble text={profile.name} start={nameAt} elapsed={elapsed} />
-            <motion.p
-              className="boot-sub mono"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: elapsed > nameAt + 900 ? 1 : 0 }}
-              transition={{ duration: 0.5 }}
+            <Scramble text={profile.name} start={NAME_AT} elapsed={elapsed} />
+
+            <motion.div
+              className="boot-counts"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{
+                opacity: elapsed > NAME_AT + 850 ? 1 : 0,
+                y: elapsed > NAME_AT + 850 ? 0 : 10,
+              }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             >
-              {profile.headline}
-            </motion.p>
+              <span>
+                <b>{profile.yearsOfExperience ?? 6}+</b> years
+              </span>
+              <i />
+              <span>
+                <b>{experience.length}</b> companies
+              </span>
+              <i />
+              <span>
+                <b>{projects.length}</b> projects
+              </span>
+              <i />
+              <span>
+                <b>{skills.length}</b> technologies
+              </span>
+            </motion.div>
           </div>
         )}
       </div>
 
       <button className="boot-skip mono" onClick={finish}>
-        skip <span className="boot-skip-key">esc</span>
+        skip
       </button>
 
       <div className="boot-progress">
         <span
           className="boot-progress-fill"
-          style={{ width: `${Math.min(100, (elapsed / 4200) * 100)}%` }}
+          style={{ width: `${Math.min(100, (elapsed / TOTAL) * 100)}%` }}
         />
       </div>
     </motion.div>
@@ -139,8 +155,8 @@ export function Boot({ onDone }: { onDone: () => void }) {
  */
 function Scramble({ text, start, elapsed }: { text: string; start: number; elapsed: number }) {
   const t = Math.max(0, elapsed - start);
-  const perChar = 55;
-  const settled = Math.floor(t / perChar);
+  const settled = Math.floor(t / 58);
+  const split = text.indexOf(' ');
 
   return (
     <h1 className="boot-name">
@@ -148,12 +164,12 @@ function Scramble({ text, start, elapsed }: { text: string; start: number; elaps
         if (ch === ' ') return <span key={i}>&nbsp;</span>;
         if (i < settled) {
           return (
-            <span key={i} className={i >= text.indexOf(' ') ? 'boot-name-lit' : ''}>
+            <span key={i} className={i > split ? 'boot-name-lit' : undefined}>
               {ch}
             </span>
           );
         }
-        if (i > settled + 5)
+        if (i > settled + 4)
           return (
             <span key={i} className="boot-name-void">
               &nbsp;
@@ -161,7 +177,7 @@ function Scramble({ text, start, elapsed }: { text: string; start: number; elaps
           );
         return (
           <span key={i} className="boot-name-noise">
-            {GLYPHS[(i * 7 + Math.floor(t / 40)) % GLYPHS.length]}
+            {GLYPHS[(i * 7 + Math.floor(t / 42)) % GLYPHS.length]}
           </span>
         );
       })}

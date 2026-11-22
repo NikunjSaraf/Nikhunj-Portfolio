@@ -1,35 +1,29 @@
 import { IS_MOCK } from '@/lib/chatClient';
-import { resume } from '@/lib/resume';
 import { allCards } from '@/lib/catalog';
 
 /**
- * The bottom chrome: system state on the left, the way in on the right.
+ * The bottom chrome.
  *
- * Everything shown here is true and derived from the content — chunk counts
- * from the real catalog, the content version from the real file. Fabricated
- * telemetry would be the exact failure this whole project is built to avoid.
+ * Trimmed to the two facts a visitor benefits from: that the assistant is
+ * running, and that contact details were never given to it. The content
+ * version was for me, not for them — it is still recorded on every chunk and
+ * every ingest run, where it belongs.
  */
-export function StatusBar({ onAsk }: { onAsk: () => void }) {
+export function StatusBar() {
   return (
     <div className="statusbar">
       <div className="statusbar-left mono">
         <span className="statusbar-item">
           <span className="statusbar-dot statusbar-dot-live" />
-          {IS_MOCK ? 'preview' : 'online'}
+          {IS_MOCK ? 'assistant · preview' : 'assistant online'}
         </span>
-        <span className="statusbar-sep" />
-        <span className="statusbar-item">{allCards.length} indexed</span>
-        <span className="statusbar-sep" />
-        <span className="statusbar-item">content v{resume.version}</span>
         <span className="statusbar-sep statusbar-hide-sm" />
-        <span className="statusbar-item statusbar-hide-sm">contact excluded</span>
+        <span className="statusbar-item statusbar-hide-sm">
+          {allCards.length} things it can tell you about
+        </span>
+        <span className="statusbar-sep statusbar-hide-sm" />
+        <span className="statusbar-item statusbar-hide-sm">contact details excluded</span>
       </div>
-
-      <button className="statusbar-ask" onClick={onAsk}>
-        <span className="statusbar-ask-mark">◈</span>
-        <span className="statusbar-ask-text">Ask anything</span>
-        <kbd className="mono">⌘K</kbd>
-      </button>
     </div>
   );
 }

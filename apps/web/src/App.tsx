@@ -6,6 +6,8 @@ import { Cursor } from '@/components/Cursor';
 import { SideRail } from '@/components/SideRail';
 import { StatusBar } from '@/components/StatusBar';
 import { TopBar } from '@/components/TopBar';
+import { AskFab } from '@/components/AskFab';
+import { Contact } from '@/sections/Contact';
 import { Rail } from '@/components/Rail';
 import { Detail } from '@/components/Detail';
 import { Spotlight } from '@/components/Spotlight';
@@ -77,7 +79,7 @@ export default function App() {
       const p = max > 0 ? Math.min(1, scrollY / max) : 0;
       setProgress(p);
 
-      const marks = ['hero', ...ordered.map((r) => r.id), 'outro'];
+      const marks = ['hero', ...ordered.map((r) => r.id), 'contact'];
       let active = 0;
       for (let i = 0; i < marks.length; i += 1) {
         const el = document.getElementById(marks[i]!);
@@ -115,7 +117,7 @@ export default function App() {
           .replace('Things he has built', 'Built')
           .replace('What he works with', 'Stack'),
       })),
-      { id: 'outro', label: 'Ask' },
+      { id: 'contact', label: 'Contact' },
     ],
     [ordered],
   );
@@ -153,7 +155,14 @@ export default function App() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         >
-          <TopBar dests={dests} onAsk={() => ask('')} />
+          <TopBar
+            dests={dests}
+            lens={lens}
+            onChangeLens={() => {
+              setStage('lens');
+              setFocus(1);
+            }}
+          />
           <SideRail
             dests={dests}
             lens={lens ?? 'curious'}
@@ -173,10 +182,13 @@ export default function App() {
               ))}
             </div>
 
+            <Contact onAsk={ask} />
             <Outro onAsk={ask} />
           </main>
 
-          <StatusBar onAsk={() => ask('')} />
+          <AskFab onClick={() => ask('')} />
+
+          <StatusBar />
         </motion.div>
       )}
 

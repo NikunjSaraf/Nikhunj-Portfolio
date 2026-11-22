@@ -407,5 +407,124 @@ ensureCollection('eval_runs', {
 
 ensureIndex('eval_runs', { startedAt: -1 }, { name: 'ix_startedAt' });
 
+// ===========================================================================
+// visitors — one document per session: who came, what they chose, what they
+// did, and where they left.
+//
+// This is the only collection that exists to tell Nikhunj something rather
+// than to serve an answer, so the privacy rules are tighter, not looser:
+//
+//   - NO raw IP. `country` is derived at the edge and the address is dropped.
+//     A country is useful ("three people from Germany this week"); an IP is a
+//     liability with no matching benefit.
+//   - NO raw user agent string. Device class and browser family only, both of
+//     which are low-entropy and cannot re-identify anyone.
+//   - NO cross-session id. `sessionId` is per visit and expires with the row.
+//   - Same 90-day TTL as `conversations`, enforced by the database rather than
+//     by remembering to delete.
+//
+// The questions asked are stored because they are the single most valuable
+// signal the site produces — what people actually want to know, which feeds
+// straight back into data/resume.json and the FAQ.
+// ===========================================================================
+ensureCollection('visitors', {
+  validator: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: ['sessionId', 'startedAt', 'expiresAt'],
+      additionalProperties: false,
+      properties: {
+        _id: { bsonType: 'objectId' },
+        sessionId: { bsonType: 'string', description: 'Per-visit, not per-person.' },
+        startedAt: { bsonType: 'date' },
+        lastSeenAt: { bsonType: 'date' },
+        expiresAt: { bsonType: 'date', description: 'TTL anchor. 90 days.' },
+
+        // --- where, coarsely -------------------------------------------
+        country: {
+          bsonType: ['string', 'null'],
+          description: 'ISO-3166 alpha-2, derived at the edge. The IP is never stored.',
+        },
+        region: { bsonType: ['string', 'null'], description: 'Optional, e.g. a German state.' },
+        timezone: { bsonType: ['string', 'null'], description: 'IANA name the browser reports.' },
+        language: { bsonType: ['string', 'null'], description: 'Primary Accept-Language tag.' },
+
+        // --- what they chose --------------------------------------------
+        lens: {
+          enum: ['recruiter', 'engineer', 'curious', null],
+          description:
+            'The "Who is asking?" answer. The headline signal: it is a visitor telling you why they came.',
+        },
+        lensChangedTo: {
+          bsonType: ['array', 'null'],
+          description:
+            'Later switches, in order. A recruiter who switches to Engineering is interesting.',
+          items: { enum: ['recruiter', 'engineer', 'curious'] },
+        },
+
+        // --- what they did ----------------------------------------------
+        referrer: { bsonType: ['string', 'null'], description: 'Origin only, never the full URL.' },
+        deviceClass: { enum: ['desktop', 'tablet', 'mobile', null] },
+        browserFamily: {
+          bsonType: ['string', 'null'],
+          description: 'Family only, never the full UA.',
+        },
+        bootSkipped: { bsonType: ['bool', 'null'] },
+
+        cardsOpened: {
+          bsonType: 'array',
+          description:
+            'Chunk sources opened, in order — "experience.be-the-bank". What people actually read.',
+          items: { bsonType: 'string' },
+        },
+        railsReached: {
+          bsonType: 'array',
+          description: 'Rail ids scrolled into view. Where attention stopped.',
+          items: { bsonType: 'string' },
+        },
+        questionsAsked: {
+          bsonType: 'array',
+          maxItems: 50,
+          description: 'The most valuable output of the whole site: what people want to know.',
+          items: {
+            bsonType: 'object',
+            additionalProperties: false,
+            required: ['text', 'at'],
+            properties: {
+              text: { bsonType: 'string', maxLength: 500 },
+              at: { bsonType: 'date' },
+              tier: { enum: ['llm', 'retrieval', 'curated', 'refusal', null] },
+              source: { enum: ['typed', 'suggested', 'card', 'footer', null] },
+              citedSources: { bsonType: 'array', items: { bsonType: 'string' } },
+            },
+          },
+        },
+
+        // --- how it ended -------------------------------------------------
+        exitSection: {
+          bsonType: ['string', 'null'],
+          description: 'Last section in view. Where people stop reading.',
+        },
+        maxScrollPct: { bsonType: ['int', 'null'], minimum: 0, maximum: 100 },
+        durationMs: { bsonType: ['long', 'int', 'null'] },
+        contactIntent: {
+          enum: ['role', 'project', 'question', 'other', null],
+          description: 'Which reason they picked in the contact panel, if any.',
+        },
+        contactClicked: { bsonType: ['bool', 'null'] },
+      },
+    },
+  },
+  validationLevel: 'strict',
+  validationAction: 'error',
+});
+
+ensureIndex('visitors', { sessionId: 1 }, { name: 'uq_sessionId', unique: true });
+ensureIndex('visitors', { expiresAt: 1 }, { name: 'ttl_expiresAt', expireAfterSeconds: 0 });
+ensureIndex('visitors', { startedAt: -1 }, { name: 'ix_startedAt' });
+// Answers "which countries, and what did each lens do?" without a scan.
+ensureIndex('visitors', { country: 1, startedAt: -1 }, { name: 'ix_country_time' });
+ensureIndex('visitors', { lens: 1, startedAt: -1 }, { name: 'ix_lens_time' });
+
 print('\n✓ mongo schema applied. Retrieval indexes live in Qdrant —');
 print('  provision them with:  scripts/apply-qdrant.py\n');

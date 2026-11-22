@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { AVAILABILITY_LABEL, experience, profile, projects, skills } from '@/lib/resume';
-import { lensById, type LensId } from '@/lib/lens';
+import type { LensId } from '@/lib/lens';
 
 const word = {
   hidden: { opacity: 0, y: '0.4em', filter: 'blur(8px)' },
@@ -8,13 +8,6 @@ const word = {
 };
 
 export function Hero({ onAsk, lens }: { onAsk: (q: string) => void; lens: LensId | null }) {
-  // The seeds under the input are the lens made visible. Picking "Hiring" and
-  // seeing the same three generic questions would expose the choice as theatre.
-  const seeds = (lens ? lensById.get(lens)?.questions : null)?.slice(0, 3) ?? [
-    'What kind of engineer is he?',
-    'What has he built?',
-    'Why Germany?',
-  ];
   const parts = profile.name.split(' ');
   const years = profile.yearsOfExperience ?? 6;
 
@@ -88,14 +81,6 @@ export function Hero({ onAsk, lens }: { onAsk: (q: string) => void; lens: LensId
             </span>
             <kbd className="hero-ask-kbd mono">⌘K</kbd>
           </button>
-
-          <div className="hero-seeds">
-            {seeds.map((q) => (
-              <button key={q} className="hero-seed" onClick={() => onAsk(q)}>
-                {q}
-              </button>
-            ))}
-          </div>
         </motion.div>
 
         <motion.div

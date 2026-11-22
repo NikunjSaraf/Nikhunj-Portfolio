@@ -1,20 +1,26 @@
 import { useEffect, useState } from 'react';
 import { profile } from '@/lib/resume';
+import { lensById, type LensId } from '@/lib/lens';
 
 /**
- * The top chrome. Takes its destinations from the app rather than reading the
- * rails directly, so the order follows the chosen lens — otherwise picking
- * "Hiring" would reorder the page while the nav kept insisting on the old
- * sequence.
+ * The top chrome.
+ *
+ * The Ask button used to live here and now floats on the right edge instead,
+ * so this bar carries the one control that was previously hard to find: the
+ * lens. Choosing "Hiring" and then having no visible way back was the worst
+ * kind of dead end — a decision the interface took and would not return.
  */
 export function TopBar({
   dests,
-  onAsk,
+  lens,
+  onChangeLens,
 }: {
   dests: Array<{ id: string; label: string }>;
-  onAsk: () => void;
+  lens: LensId | null;
+  onChangeLens: () => void;
 }) {
   const [solid, setSolid] = useState(false);
+  const current = lens ? lensById.get(lens) : null;
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 40);
@@ -38,10 +44,10 @@ export function TopBar({
         ))}
       </nav>
 
-      <button className="topbar-ask" onClick={onAsk}>
-        <span className="topbar-ask-mark">◈</span>
-        Ask
-        <kbd className="mono">⌘K</kbd>
+      <button className="topbar-lens" onClick={onChangeLens} title="Change who's asking">
+        <span className="topbar-lens-mark">{current?.mark ?? '◈'}</span>
+        <span className="topbar-lens-label">{current?.label ?? 'Choose view'}</span>
+        <span className="topbar-lens-swap mono">switch</span>
       </button>
     </header>
   );
