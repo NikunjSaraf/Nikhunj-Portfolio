@@ -4,7 +4,6 @@ import { Boot } from '@/components/Boot';
 import { LensSelect } from '@/components/LensSelect';
 import { Cursor } from '@/components/Cursor';
 import { SideRail } from '@/components/SideRail';
-import { StatusBar } from '@/components/StatusBar';
 import { TopBar } from '@/components/TopBar';
 import { AskFab } from '@/components/AskFab';
 import { Contact } from '@/sections/Contact';
@@ -197,8 +196,6 @@ export default function App() {
           </main>
 
           <AskFab onClick={() => ask('')} />
-
-          <StatusBar />
         </motion.div>
       )}
 

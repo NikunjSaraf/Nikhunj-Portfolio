@@ -1,33 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { profile, experience, projects, skills } from '@/lib/resume';
 
 /**
  * The arrival.
  *
- * An earlier version showed the real loading log — "indexing experience …
- * 4 roles". It was honest but wrong for the audience: a recruiter does not
- * want to watch a console boot. The work still happens, it just happens
- * behind something worth looking at.
+ * The first version printed the real loading log. Honest, wrong audience — a
+ * recruiter does not want to watch a console come up. The work still happens
+ * behind this; what shows is the three domains he has actually worked in,
+ * then his name resolving out of noise.
  *
- * What replaces it is still true. The three words are the domains he has
- * actually worked in, and the counts come from the resume, not from a
- * decorative loop.
+ * The words used to be stacked absolutely and faded in and out on overlapping
+ * windows, so two were on screen at once and collided. They now BUILD: each
+ * joins a single line and stays, so the line reads as one phrase assembling
+ * rather than three things flashing in the same spot.
  *
- * Rules it must obey or it becomes an obstacle: skippable by any input, shown
- * once per tab, and under four seconds.
+ * Rules: skippable by any input, once per tab, under four seconds.
  */
 
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
 const WORDS = [
-  { at: 150, text: 'fintech' },
+  { at: 220, text: 'fintech' },
   { at: 700, text: 'banking' },
-  { at: 1250, text: 'healthcare' },
+  { at: 1180, text: 'healthcare' },
 ];
 
-const NAME_AT = 1900;
-const TOTAL = 3900;
+const WORDS_OUT = 1620;
+const NAME_AT = 2150;
+const TOTAL = 4100;
 
 export function Boot({ onDone }: { onDone: () => void }) {
   const [elapsed, setElapsed] = useState(0);
@@ -67,64 +67,51 @@ export function Boot({ onDone }: { onDone: () => void }) {
   }, []);
 
   const showName = elapsed > NAME_AT;
+  const wordsGone = elapsed > WORDS_OUT;
 
   return (
     <div className="boot">
       <div className="boot-inner">
-        {/* Each word rises, holds, and leaves before the next arrives, so they
-            read as a sequence rather than a list. */}
-        {!showName && (
-          <div className="boot-words">
-            {WORDS.map((w) => {
-              const t = elapsed - w.at;
-              if (t < 0 || t > 760) return null;
-              return (
-                <motion.span
+        <div className={`boot-stage ${showName ? 'boot-stage-named' : ''}`}>
+          {/* The phrase builds in place and leaves as one piece. */}
+          {!showName && (
+            <p className={`boot-words ${wordsGone ? 'boot-words-out' : ''}`}>
+              {WORDS.map((w, i) => (
+                <span
                   key={w.text}
-                  className="boot-word"
-                  initial={{ opacity: 0, y: 18, filter: 'blur(10px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                  className={`boot-word ${elapsed > w.at ? 'boot-word-in' : ''}`}
+                  style={{ transitionDelay: '0ms' }}
                 >
+                  {i > 0 && <i className="boot-dot" />}
                   {w.text}
-                </motion.span>
-              );
-            })}
-          </div>
-        )}
+                </span>
+              ))}
+            </p>
+          )}
 
-        {showName && (
-          <div className="boot-reveal">
-            <Scramble text={profile.name} start={NAME_AT} elapsed={elapsed} />
-
-            <motion.div
-              className="boot-counts"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{
-                opacity: elapsed > NAME_AT + 850 ? 1 : 0,
-                y: elapsed > NAME_AT + 850 ? 0 : 10,
-              }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <span>
-                <b>{profile.yearsOfExperience ?? 6}+</b> years
-              </span>
-              <i />
-              <span>
-                <b>{experience.length}</b> companies
-              </span>
-              <i />
-              <span>
-                <b>{projects.length}</b> projects
-              </span>
-              <i />
-              <span>
-                <b>{skills.length}</b> technologies
-              </span>
-            </motion.div>
-          </div>
-        )}
+          {showName && (
+            <div className="boot-reveal">
+              <Scramble text={profile.name} start={NAME_AT} elapsed={elapsed} />
+              <div className={`boot-counts ${elapsed > NAME_AT + 820 ? 'boot-counts-in' : ''}`}>
+                <span>
+                  <b>{profile.yearsOfExperience ?? 6}+</b> years
+                </span>
+                <i />
+                <span>
+                  <b>{experience.length}</b> companies
+                </span>
+                <i />
+                <span>
+                  <b>{projects.length}</b> projects
+                </span>
+                <i />
+                <span>
+                  <b>{skills.length}</b> technologies
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <button className="boot-skip mono" onClick={finish}>
@@ -146,7 +133,7 @@ export function Boot({ onDone }: { onDone: () => void }) {
  *
  * Decoding rather than typing: typing says "something is being written",
  * decoding says "something is being recovered", which is nearer to what a
- * retrieval system actually does.
+ * retrieval system does.
  */
 function Scramble({ text, start, elapsed }: { text: string; start: number; elapsed: number }) {
   const t = Math.max(0, elapsed - start);
