@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Boot } from '@/components/Boot';
 import { LensSelect } from '@/components/LensSelect';
 import { Cursor } from '@/components/Cursor';
@@ -130,23 +130,33 @@ export default function App() {
       <div className="grain" aria-hidden="true" />
       <Cursor />
 
-      <AnimatePresence mode="wait">
-        {stage === 'boot' && (
-          <Boot
-            key="boot"
-            onDone={() => {
-              try {
-                sessionStorage.setItem(SESSION_KEY, '1');
-              } catch {
-                /* ignore */
-              }
-              setStage('lens');
-              setFocus(1);
-            }}
-          />
-        )}
-        {stage === 'lens' && <LensSelect key="lens" onPick={pickLens} />}
-      </AnimatePresence>
+      {/*
+        Stages are rendered directly, NOT through AnimatePresence.
+
+        They were, with mode="wait", which defers mounting the next stage
+        until the previous one's exit animation reports completion. When that
+        callback never fired the whole site stranded: the store said "lens",
+        the boot screen sat at opacity 0, and nothing else ever mounted — a
+        black page with no error.
+
+        Whether the site is usable must not depend on an animation finishing.
+        The fade-in is CSS now, and a stage that fails to animate still
+        appears.
+      */}
+      {stage === 'boot' && (
+        <Boot
+          onDone={() => {
+            try {
+              sessionStorage.setItem(SESSION_KEY, '1');
+            } catch {
+              /* storage blocked; the sequence simply shows again next tab */
+            }
+            setStage('lens');
+            setFocus(1);
+          }}
+        />
+      )}
+      {stage === 'lens' && <LensSelect onPick={pickLens} />}
 
       {stage === 'console' && (
         <motion.div

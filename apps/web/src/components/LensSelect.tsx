@@ -12,13 +12,7 @@ import { profile } from '@/lib/resume';
  */
 export function LensSelect({ onPick }: { onPick: (id: LensId) => void }) {
   return (
-    <motion.div
-      className="lens"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.04, filter: 'blur(10px)' }}
-      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <div className="lens">
       <div className="lens-inner">
         <motion.p
           className="lens-kicker mono"
@@ -81,6 +75,6 @@ export function LensSelect({ onPick }: { onPick: (id: LensId) => void }) {
           just show me everything
         </motion.button>
       </div>
-    </motion.div>
+    </div>
   );
 }

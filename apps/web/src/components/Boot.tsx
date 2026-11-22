@@ -69,12 +69,7 @@ export function Boot({ onDone }: { onDone: () => void }) {
   const showName = elapsed > NAME_AT;
 
   return (
-    <motion.div
-      className="boot"
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0, filter: 'blur(16px)', scale: 1.03 }}
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <div className="boot">
       <div className="boot-inner">
         {/* Each word rises, holds, and leaves before the next arrives, so they
             read as a sequence rather than a list. */}
@@ -142,7 +137,7 @@ export function Boot({ onDone }: { onDone: () => void }) {
           style={{ width: `${Math.min(100, (elapsed / TOTAL) * 100)}%` }}
         />
       </div>
-    </motion.div>
+    </div>
   );
 }
 

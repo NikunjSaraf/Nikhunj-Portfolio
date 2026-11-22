@@ -60,8 +60,17 @@ body.has-cursor * { cursor: none !important; }
 .poster-face:hover .poster-sheen { opacity: 1; }
 
 /* --- boot ---------------------------------------------------------------- */
+/* Entrance is CSS, not an animation library. If it does not run, the stage
+   still appears — the opposite of the failure that stranded this at opacity 0
+   and took the whole page with it. */
+@keyframes stage-in {
+  from { opacity: 0; transform: scale(1.01); }
+  to { opacity: 1; transform: none; }
+}
+
 .boot {
   position: fixed; inset: 0; z-index: 200;
+  animation: stage-in 0.5s var(--ease) both;
   display: grid; place-items: center;
   background: var(--void);
   padding: var(--gutter);
@@ -114,6 +123,7 @@ body.has-cursor * { cursor: none !important; }
 /* --- lens select --------------------------------------------------------- */
 .lens {
   position: fixed; inset: 0; z-index: 190;
+  animation: stage-in 0.6s var(--ease) both;
   display: grid; place-items: center;
   background: rgba(4, 5, 9, 0.92);
   backdrop-filter: blur(6px);
@@ -274,3 +284,35 @@ body.has-cursor * { cursor: none !important; }
   .console .main { padding-left: 84px; }
 }
 .console .main { padding-bottom: 46px; }
+
+/* --- crash fallback ------------------------------------------------------ */
+.crash {
+  position: fixed; inset: 0; z-index: 500;
+  display: grid; place-items: center;
+  background: var(--void);
+  padding: var(--gutter);
+}
+.crash-inner { max-width: 520px; text-align: center; }
+.crash-mark { display: block; font-size: var(--fs-xl); color: var(--accent); margin-bottom: var(--s5); }
+.crash-title { font-size: clamp(1.5rem, 4vw, 2.2rem); letter-spacing: -0.03em; margin-bottom: var(--s4); }
+.crash-copy { color: var(--text-dim); margin-bottom: var(--s6); }
+.crash-actions { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: center; }
+.crash-btn {
+  display: inline-flex; align-items: center; gap: var(--s2);
+  padding: var(--s3) var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  color: var(--text-bright); font-size: var(--fs-sm);
+  transition: all 0.2s;
+}
+.crash-btn:hover { border-color: var(--line-strong); color: var(--text-bright); }
+.crash-btn-primary { background: var(--accent); color: #040509; border-color: transparent; font-weight: 500; }
+.crash-btn-primary:hover { background: var(--accent-hot); color: #040509; }
+.crash-detail {
+  margin-top: var(--s6); padding: var(--s4);
+  border: 1px solid var(--line-faint); border-radius: var(--r);
+  background: rgba(255, 107, 138, 0.06);
+  color: var(--rose);
+  font-family: var(--mono); font-size: var(--fs-xs);
+  text-align: left; white-space: pre-wrap; word-break: break-word;
+}
