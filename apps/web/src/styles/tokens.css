@@ -1,0 +1,85 @@
+/* ===========================================================================
+   Design tokens.
+
+   One scale, one palette, defined once. Every component reads from here so a
+   change to the accent colour is one edit rather than forty.
+   =========================================================================== */
+
+:root {
+  /* --- surface ---------------------------------------------------------- */
+  --bg-void: #05070d;
+  --bg-base: #080b13;
+  --bg-raised: #10162a;
+  --bg-overlay: #161d33;
+  /* Cards sit ON the particle field, so they need alpha + blur rather than a
+     flat fill: fully opaque looks pasted on, fully transparent is unreadable. */
+  --bg-card: rgba(16, 22, 42, 0.72);
+  --bg-card-top: rgba(23, 31, 56, 0.78);
+  --bg-input: #0a0e1a;
+
+  /* --- line ------------------------------------------------------------- */
+  --line-faint: #1d2439;
+  --line: #1f2740;
+  --line-strong: #2d374f;
+
+  /* --- text ------------------------------------------------------------- */
+  --text-bright: #f0f3fa;
+  --text: #c3cbdd;
+  --text-dim: #8591ab;
+  --text-faint: #6b7793;
+
+  /* --- accent ----------------------------------------------------------- */
+  --accent: #4d9fff;
+  --accent-bright: #7fbcff;
+  --accent-dim: #2d6fc4;
+  --accent-glow: rgba(77, 159, 255, 0.14);
+  --accent-line: rgba(77, 159, 255, 0.28);
+
+  --cyan: #38e1d4;
+  --violet: #9d7bff;
+  --amber: #ffb648;
+  --rose: #ff6b8a;
+
+  /* --- tier badges ------------------------------------------------------ */
+  --tier-llm: var(--accent);
+  --tier-retrieval: var(--cyan);
+  --tier-curated: var(--violet);
+  --tier-refusal: var(--text-faint);
+
+  /* --- type ------------------------------------------------------------- */
+  --font-sans:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.9375rem;
+  --fs-md: 1.0625rem;
+  --fs-lg: 1.375rem;
+  --fs-xl: 1.875rem;
+  --fs-2xl: 2.75rem;
+  --fs-3xl: clamp(2.5rem, 7vw, 4.75rem);
+
+  /* --- space ------------------------------------------------------------ */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4.5rem;
+  --s9: 7rem;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  --maxw: 1140px;
+  --nav-h: 64px;
+  --chat-w: 420px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 0.45s;
+}
