@@ -1,0 +1,87 @@
+# =============================================================================
+# Publishes apps/web to GitHub Pages.
+#
+# Path filters here, unlike CI: a deploy is slow, it has a side effect people
+# can see, and a gateway-only change genuinely cannot alter the static bundle.
+#
+# data/** IS in the list. The web app imports data/resume.json at build time —
+# the page and the chatbot read the same file — so editing the resume must
+# republish the site.
+# =============================================================================
+name: Deploy web to Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/contracts/**'
+      - 'data/**'
+      - 'package-lock.json'
+      - '.github/workflows/deploy-pages.yml'
+  # So you can redeploy without an empty commit.
+  workflow_dispatch:
+
+# Required by actions/deploy-pages. `id-token` is for the OIDC handshake that
+# proves to Pages this workflow is allowed to publish — there is no token to
+# store anywhere, which is the point.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never two deploys at once. cancel-in-progress is FALSE here, unlike CI: a
+# half-finished deploy that gets cancelled can leave the site in a state
+# nobody chose.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build -w @portfolio/contracts
+
+      - name: Build web
+        env:
+          # A project page is served from https://<user>.github.io/<repo>/,
+          # so every asset URL needs that prefix. Left as '/' the page loads
+          # and every script and stylesheet 404s — a blank screen with no
+          # error in the build log.
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          # Empty means the browser falls back to its built-in mock chat.
+          # Set this to the gateway's public URL once the VM is deployed.
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: npm run build -w @portfolio/web
+
+      # Pages serves static files with no SPA fallback, so a deep link would
+      # 404. Copying index.html to 404.html makes GitHub serve the app for any
+      # unknown path, which is what the in-page anchors need.
+      - name: SPA fallback
+        run: cp apps/web/dist/index.html apps/web/dist/404.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

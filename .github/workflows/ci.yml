@@ -1,0 +1,94 @@
+# =============================================================================
+# CI — runs on every push to main and every pull request.
+#
+# No path filters here, deliberately. They are worth it for deploys, which are
+# slow and have side effects; this job finishes in well under a minute, and a
+# filter that skips the wrong check is a worse outcome than a minute of
+# compute. The contracts package is imported by both apps, so "only the
+# gateway changed" is rarely true in the way a filter would assume.
+# =============================================================================
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A second push to the same branch cancels the first. Without this, pushing
+# three times in a minute runs three full pipelines and you wait for the
+# oldest.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: typecheck · format · validate · build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Reads .nvmrc, so CI and local development cannot drift apart.
+          node-version-file: .nvmrc
+          cache: npm
+
+      # `npm ci` not `npm install`: it installs exactly what the lockfile
+      # says and fails if package.json and the lock disagree, which is the
+      # behaviour you want in CI and not the one you want locally.
+      - name: Install
+        run: npm ci
+
+      # Both apps import @portfolio/contracts from its dist/, so it has to be
+      # built before anything typechecks against it.
+      - name: Build contracts
+        run: npm run build -w @portfolio/contracts
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Format check
+        run: npm run format:check
+
+      # The guard that keeps a phone number or email out of the chatbot's
+      # knowledge. A failure here means the ingester would have produced a
+      # chunk containing contact details. See scripts/validate-content.mjs.
+      - name: Validate resume content
+        run: npm run validate:content
+
+      # Fails if the eval set has no pii-probe, prompt-injection, out-of-scope
+      # or hallucination-bait questions — the check that stops the question
+      # set drifting into only questions that pass.
+      - name: Validate eval question set
+        run: npm run validate:eval
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm run test
+
+  audit:
+    name: dependency audit
+    runs-on: ubuntu-latest
+    # Separate job so a new advisory does not block a content typo fix, and
+    # so the failure is legible as "a dependency problem" rather than buried
+    # in the build log.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # `high` rather than `moderate`: at moderate this fails on advisories in
+      # dev-only tooling that never reaches a visitor, and a check that cries
+      # wolf gets ignored. Moderate findings still show in the log.
+      - name: npm audit
+        run: npm audit --audit-level=high
