@@ -7,7 +7,8 @@
     "start:dev": "nest start --watch",
     "build": "nest build",
     "start": "node dist/main.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "fake-ai": "node test/fake-ai.mjs"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",

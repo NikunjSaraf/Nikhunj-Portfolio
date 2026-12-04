@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppConfigModule } from './config/config.module';
+import { ChatModule } from './chat/chat.module';
 import { HealthModule } from './health/health.module';
 import type { Env } from './config/config.schema';
 
@@ -39,6 +40,7 @@ import type { Env } from './config/config.schema';
     }),
 
     HealthModule,
+    ChatModule,
   ],
 })
 export class AppModule {}

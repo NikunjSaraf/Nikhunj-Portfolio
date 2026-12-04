@@ -2,8 +2,10 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import compression from 'compression';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import type { Env } from './config/config.schema';
 
 async function bootstrap() {
@@ -70,6 +72,28 @@ async function bootstrap() {
   });
 
   // ---------------------------------------------------------------------
+  // Compression — with event streams excluded
+  //
+  // This is the trap §5.2 of the design warns about. compression() buffers
+  // the response to compress it, so an SSE stream produces NOTHING until the
+  // response ends. The answer still arrives, all at once, at the end — the
+  // streaming simply stops happening and no error is raised anywhere. It
+  // presents as "the chat feels broken" and the cause is this one middleware.
+  //
+  // JSON responses still benefit, so the fix is a filter rather than leaving
+  // compression out: refuse to compress text/event-stream, defer to the
+  // default for everything else.
+  // ---------------------------------------------------------------------
+  app.use(
+    compression({
+      filter: (req, res) =>
+        res.getHeader('Content-Type') === 'text/event-stream'
+          ? false
+          : compression.filter(req, res),
+    }),
+  );
+
+  // ---------------------------------------------------------------------
   // Body size
   //
   // A question is capped at 500 characters. 16kb is generous for that and
@@ -89,6 +113,35 @@ async function bootstrap() {
   // a long-lived connection rather than a request that is already over.
   // ---------------------------------------------------------------------
   app.enableShutdownHooks();
+
+  // ---------------------------------------------------------------------
+  // Route prefix
+  //
+  // Caddy forwards only /health and /api/* (see infra/caddy/Caddyfile), so
+  // every application route must live under /api — and /health must NOT, or
+  // it becomes /api/health and the probe 404s.
+  //
+  // Setting it globally with one exclusion keeps the controllers clean:
+  // @Controller('chat') rather than @Controller('api/chat') repeated
+  // everywhere, with one place to change if the prefix ever does.
+  // ---------------------------------------------------------------------
+  // ---------------------------------------------------------------------
+  // The safety net
+  //
+  // Catches everything Nest routes through its response pipeline and makes
+  // sure nothing internal reaches a browser. It does NOT cover the chat
+  // relay's own body, which takes @Res() and writes directly — that is why
+  // ChatService handles its errors rather than throwing them.
+  //
+  // Constructed by hand rather than registered with APP_FILTER because it
+  // needs one boolean, and asking for an injector to deliver a boolean is
+  // more machinery than the thing it configures.
+  // ---------------------------------------------------------------------
+  app.useGlobalFilters(
+    new AllExceptionsFilter(config.get('NODE_ENV', { infer: true }) === 'production'),
+  );
+
+  app.setGlobalPrefix('api', { exclude: ['health'] });
 
   const port = config.get('GATEWAY_PORT', { infer: true });
   await app.listen(port, '0.0.0.0');
