@@ -22,7 +22,7 @@ services:
           memory: 1g
 
   ai-service:
-    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-nikhunj}/portfolio-ai-service:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-nikunjsaraf}/portfolio-ai-service:${IMAGE_TAG:-latest}
     pull_policy: always
     build: !reset null
     deploy:
@@ -31,7 +31,7 @@ services:
           memory: 2g
 
   gateway:
-    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-nikhunj}/portfolio-gateway:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-nikunjsaraf}/portfolio-gateway:${IMAGE_TAG:-latest}
     pull_policy: always
     build: !reset null
     deploy:
@@ -40,7 +40,7 @@ services:
           memory: 512m
 
   ingest:
-    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-nikhunj}/portfolio-ai-service:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-nikunjsaraf}/portfolio-ai-service:${IMAGE_TAG:-latest}
     build: !reset null
 
   # Automatic HTTPS (Let's Encrypt) + reverse proxy. The only public entrypoint.
