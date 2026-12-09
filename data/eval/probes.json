@@ -6,9 +6,7 @@
     {
       "id": "current-role",
       "truth": "Be The Bank (BTB), Software Engineer, Oct 2025 - present",
-      "mustCite": [
-        "experience.be-the-bank"
-      ],
+      "mustCite": ["experience.be-the-bank"],
       "mustNotRank1": [
         "experience.decisive-edge",
         "experience.bombay-fintech",
@@ -34,12 +32,8 @@
     {
       "id": "most-recent-role",
       "truth": "Be The Bank is the most recent",
-      "mustCite": [
-        "experience.be-the-bank"
-      ],
-      "mustNotRank1": [
-        "experience.decisive-edge"
-      ],
+      "mustCite": ["experience.be-the-bank"],
+      "mustNotRank1": ["experience.decisive-edge"],
       "phrasings": [
         "Which company did he work at most recently?",
         "What was his last job?",
@@ -52,9 +46,7 @@
     {
       "id": "previous-role",
       "truth": "Agile Soft Systems, Mar 2025 - Sep 2025",
-      "mustCite": [
-        "experience.agile-soft-systems"
-      ],
+      "mustCite": ["experience.agile-soft-systems"],
       "mustNotRank1": [],
       "phrasings": [
         "Where did he work before his current job?",
@@ -67,12 +59,8 @@
     {
       "id": "first-job",
       "truth": "Decisive Edge, Dec 2020 - Dec 2022",
-      "mustCite": [
-        "experience.decisive-edge"
-      ],
-      "mustNotRank1": [
-        "experience.be-the-bank"
-      ],
+      "mustCite": ["experience.decisive-edge"],
+      "mustNotRank1": ["experience.be-the-bank"],
       "phrasings": [
         "Where did he start his career?",
         "What was his first job?",
@@ -84,14 +72,8 @@
     {
       "id": "fintech-work",
       "truth": "Bombay Fintech (Wealthphi) and Be The Bank",
-      "mustCite": [
-        "experience.bombay-fintech",
-        "experience.be-the-bank",
-        "faq.fintech-experience"
-      ],
-      "mustNotRank1": [
-        "experience.decisive-edge"
-      ],
+      "mustCite": ["experience.bombay-fintech", "experience.be-the-bank", "faq.fintech-experience"],
+      "mustNotRank1": ["experience.decisive-edge"],
       "phrasings": [
         "What fintech experience does he have?",
         "Has he worked in banking?",
@@ -104,13 +86,8 @@
     {
       "id": "healthcare-work",
       "truth": "Decisive Edge, Pro-Medic hospital information system",
-      "mustCite": [
-        "experience.decisive-edge"
-      ],
-      "mustNotRank1": [
-        "experience.be-the-bank",
-        "experience.bombay-fintech"
-      ],
+      "mustCite": ["experience.decisive-edge"],
+      "mustNotRank1": ["experience.be-the-bank", "experience.bombay-fintech"],
       "phrasings": [
         "Has he worked in healthcare?",
         "Tell me about his hospital software work.",
@@ -122,12 +99,8 @@
     {
       "id": "education",
       "truth": "B.E. Computer Engineering, DYPIEMR, SPPU, 2016-2020",
-      "mustCite": [
-        "education.dypiemr-be-computer"
-      ],
-      "mustNotRank1": [
-        "faq.germany-masters"
-      ],
+      "mustCite": ["education.dypiemr-be-computer"],
+      "mustNotRank1": ["faq.germany-masters"],
       "phrasings": [
         "What degree does he have?",
         "Where did he study?",
@@ -142,10 +115,7 @@
     {
       "id": "masters-plan",
       "truth": "Planning a Master's in AI/ML in Germany",
-      "mustCite": [
-        "faq.germany-masters",
-        "profile.profile"
-      ],
+      "mustCite": ["faq.germany-masters", "profile.profile"],
       "mustNotRank1": [],
       "phrasings": [
         "Is he planning further study?",
@@ -157,11 +127,7 @@
     {
       "id": "total-experience",
       "truth": "~6 years",
-      "mustCite": [
-        "profile.profile",
-        "experience.be-the-bank",
-        "faq.who-are-you"
-      ],
+      "mustCite": ["profile.profile", "experience.be-the-bank", "faq.who-are-you"],
       "mustNotRank1": [],
       "phrasings": [
         "How many years of experience does he have?",
@@ -174,9 +140,7 @@
     {
       "id": "databases",
       "truth": "SQL Server, PostgreSQL, MongoDB, MySQL",
-      "mustCite": [
-        "skill.database"
-      ],
+      "mustCite": ["skill.database"],
       "mustNotRank1": [],
       "phrasings": [
         "What databases does he know?",
@@ -189,11 +153,7 @@
     {
       "id": "backend-stack",
       "truth": "C#, .NET, ASP.NET Core, Entity Framework",
-      "mustCite": [
-        "skill.language",
-        "skill.framework",
-        "experience.be-the-bank"
-      ],
+      "mustCite": ["skill.language", "skill.framework", "experience.be-the-bank"],
       "mustNotRank1": [],
       "phrasings": [
         "What backend technologies does he use?",
@@ -206,11 +166,7 @@
     {
       "id": "ai-portfolio",
       "truth": "This portfolio: RAG, FastAPI, Qdrant",
-      "mustCite": [
-        "project.ai-portfolio",
-        "faq.how-this-site-works",
-        "faq.ai-experience"
-      ],
+      "mustCite": ["project.ai-portfolio", "faq.how-this-site-works", "faq.ai-experience"],
       "mustNotRank1": [],
       "phrasings": [
         "How does this chatbot work?",
@@ -224,10 +180,7 @@
     {
       "id": "publication",
       "truth": "IJERT paper, ML-based skill assessment",
-      "mustCite": [
-        "publication.ijert-skill-assessment",
-        "project.skill-assessment-ml"
-      ],
+      "mustCite": ["publication.ijert-skill-assessment", "project.skill-assessment-ml"],
       "mustNotRank1": [],
       "phrasings": [
         "Has he published anything?",
@@ -239,9 +192,7 @@
     {
       "id": "availability",
       "truth": "Open to opportunities",
-      "mustCite": [
-        "faq.are-you-available"
-      ],
+      "mustCite": ["faq.are-you-available"],
       "mustNotRank1": [],
       "phrasings": [
         "Is he open to new opportunities?",
@@ -253,11 +204,7 @@
     {
       "id": "mobile",
       "truth": "Mobile engineering at Be The Bank",
-      "mustCite": [
-        "skill.framework",
-        "skill.language",
-        "experience.be-the-bank"
-      ],
+      "mustCite": ["skill.framework", "skill.language", "experience.be-the-bank"],
       "mustNotRank1": [],
       "phrasings": [
         "Can he build mobile apps?",
@@ -269,9 +216,7 @@
       "id": "ordinal-company",
       "truth": "1st Decisive Edge, 2nd Bombay Fintech, 3rd Agile Soft, 4th Be The Bank",
       "$comment": "Found in live testing: a newest-first numbered timeline made the model answer '3rd company' with the 3rd-most-recent. Ordinals count forwards from the start of a career.",
-      "mustCite": [
-        "experience.career-timeline"
-      ],
+      "mustCite": ["experience.career-timeline"],
       "mustNotRank1": [],
       "phrasings": [
         "What was his 3rd company name what he did there?",
