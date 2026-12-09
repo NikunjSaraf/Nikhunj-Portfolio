@@ -92,3 +92,67 @@ jobs:
       # wolf gets ignored. Moderate findings still show in the log.
       - name: npm audit
         run: npm audit --audit-level=high
+
+  ai-service:
+    name: ai-service · lint · typecheck · test
+    runs-on: ubuntu-latest
+    # A separate job, not extra steps on `quality`: the Python toolchain and
+    # the model cache have nothing to do with the Node build, and running them
+    # in parallel means the slower of the two sets the wall-clock time rather
+    # than their sum.
+    defaults:
+      run:
+        working-directory: apps/ai-service
+
+    # The unit tests never open a socket — chunking is pure and embedding runs
+    # locally through ONNX. But config.py validates the whole environment at
+    # import time and refuses to construct without these three, by design, so
+    # CI has to supply them. They are deliberately unreachable values: if a
+    # test ever does try to connect, it fails loudly here instead of quietly
+    # passing against something real.
+    env:
+      INTERNAL_API_KEY: ci-placeholder-key-not-a-secret-32chars
+      MONGODB_URI: mongodb://127.0.0.1:1/portfolio
+      QDRANT_URL: http://127.0.0.1:1
+      HF_HOME: ${{ github.workspace }}/.cache/fastembed
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/ai-service/uv.lock
+
+      # `--frozen` is the uv equivalent of `npm ci`: install exactly what
+      # uv.lock pins and fail if pyproject.toml has drifted from it, rather
+      # than silently re-resolving and testing a different dependency set
+      # than the one developed against.
+      - name: Install
+        run: uv sync --frozen
+
+      # bge-small and bm25 are ~64 MB of ONNX weights that fastembed fetches
+      # on first use. Without this the embedding tests spend most of their
+      # runtime downloading the same files on every single run. Keyed on the
+      # lockfile because that is what pins the fastembed version, and a
+      # version bump can change the expected model layout.
+      - name: Cache embedding models
+        uses: actions/cache@v4
+        with:
+          path: .cache/fastembed
+          key: fastembed-${{ runner.os }}-${{ hashFiles('apps/ai-service/uv.lock') }}
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Typecheck
+        run: uv run mypy .
+
+      # Includes the prefix tests, which are the reason this job exists. The
+      # asymmetric query prefix going missing raises no error anywhere — it
+      # just costs recall silently. That must not be able to regress.
+      - name: Test
+        run: uv run pytest -q

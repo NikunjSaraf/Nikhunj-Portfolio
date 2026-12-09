@@ -78,31 +78,15 @@ validate: ## Validate all content: resume.json and the eval question set
 .PHONY: eval
 eval: ## Run the retrieval eval and gate on regression (docs/05-evaluation.md)
 	@npm run --silent validate:eval
-	@test -f $(AI)/pyproject.toml || { \
-	  printf '\n! the harness lives in %s and is not written yet.\n' '$(AI)'; \
-	  printf '  the question set above is valid and ready for it.\n'; \
-	  printf '  see docs/05-evaluation.md for the contract it must satisfy.\n\n'; \
-	  exit 1; }
-	cd $(AI) && uv run python -m portfolio_ai.eval \
-	  --questions ../../data/eval/questions.json \
-	  --gate
+	cd $(AI) && uv run evaluate --gate
 
-.PHONY: eval-baseline
-eval-baseline: ## Record the current scores as the baseline the gate ratchets from
-	@test -f $(AI)/pyproject.toml || { echo "harness not written yet"; exit 1; }
-	cd $(AI) && uv run python -m portfolio_ai.eval \
-	  --questions ../../data/eval/questions.json \
-	  --write-baseline
+.PHONY: eval-report
+eval-report: ## Run the eval without gating, and without recording a run
+	cd $(AI) && uv run evaluate --no-write
 
-.PHONY: smoke
-smoke: ## Prove the Mongo validators and Qdrant retrieval actually work
-	scripts/smoke-schema.sh
-	python3 scripts/smoke-qdrant.py
-
-.PHONY: rebuild-index
-rebuild-index: ## Drop and recreate the Qdrant collection (cheap: no re-embedding)
-	python3 scripts/apply-qdrant.py --recreate
-	$(COMPOSE_DEV) run --rm --no-deps ingest --from-mongo
+probe: ## Ask every intent many ways — catches phrasings the eval set never tries
+	@echo "  the eval set asks each question once; this asks it 14 ways"
+	cd $(AI) && uv run probe --gate
 
 # ---- quality ---------------------------------------------------------------
 .PHONY: lint

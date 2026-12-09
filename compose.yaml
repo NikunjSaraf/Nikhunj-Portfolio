@@ -50,6 +50,12 @@ services:
   # ---------------------------------------------------------------------------
   qdrant:
     image: qdrant/qdrant:v1.12.5
+    # Pinned, and the Python client is pinned to match (apps/ai-service
+    # qdrant-client ~=1.13). Bumping the server is NOT a drop-in: v1.20
+    # cannot read v1.12 segment files — it panics on startup with
+    # "unknown variant `on_disk`, expected `mmap`" — so an upgrade means
+    # recreating the volume and re-running `make rebuild-index`.
+    # Cheap to do deliberately, surprising to discover by accident.
     <<: [*default-restart]
     logging: *default-logging
     environment:

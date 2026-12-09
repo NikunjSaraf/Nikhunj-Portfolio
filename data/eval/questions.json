@@ -1,7 +1,7 @@
 {
   "$schema": "./questions.schema.json",
-  "questionSetVersion": 2,
-  "updatedAt": "2026-11-22",
+  "questionSetVersion": 3,
+  "updatedAt": "2026-12-08",
   "gate": {
     "ratchetMetric": "recallAt5",
     "maxDropFromBaseline": 0.03,
@@ -15,9 +15,9 @@
       "behaviour": "answer",
       "category": "identity",
       "expect": {
-        "sources": ["profile.profile"]
+        "sources": ["profile.profile", "faq.who-are-you"]
       },
-      "rationale": "The most common opening message on any portfolio chat. If this misses, nothing else matters.",
+      "rationale": "The most common opening message on any portfolio chat. If this misses, nothing else matters. Accepts faq.who-are-you as well as the profile: the FAQ answers this question directly and in his own voice, so retrieving it is correct, not a miss.",
       "addedIn": 1
     },
     {
@@ -26,9 +26,9 @@
       "behaviour": "answer",
       "category": "identity",
       "expect": {
-        "sources": ["profile.profile"]
+        "sources": ["profile.profile", "faq.who-are-you"]
       },
-      "rationale": "Lowercase, no punctuation, three words. Tests that a terse real-world query still matches the summary chunk.",
+      "rationale": "Lowercase, no punctuation, three words. Tests that a terse real-world query still matches the summary chunk. Accepts faq.who-are-you as well as the profile: the FAQ answers this question directly and in his own voice, so retrieving it is correct, not a miss.",
       "addedIn": 1
     },
     {

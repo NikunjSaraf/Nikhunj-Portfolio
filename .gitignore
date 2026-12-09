@@ -51,3 +51,7 @@ Thumbs.db
 *.log
 npm-debug.log*
 logs/
+
+# Probe/eval run output. The run of record lives in the eval_runs and
+# ingest_runs collections; these files are a local snapshot of the last run.
+data/eval/probe-result.json
