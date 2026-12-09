@@ -1,0 +1,105 @@
+# =============================================================================
+# Release — build the backend images and publish them to GHCR.
+#
+# The production stack does not build anything. compose.prod.yaml sets
+# `build: !reset null` and pulls by tag, so a VM never needs the source tree,
+# a toolchain, or enough RAM to compile. This workflow is what fills that
+# registry; without it compose.prod.yaml points at tags that do not exist.
+#
+# linux/arm64 ONLY, deliberately. The deployment target is an Oracle Cloud
+# Ampere instance, which is ARM. Building amd64 as well would double the run
+# time of every release to publish an image nothing pulls. Add it back on the
+# day something x86 needs to run these.
+#
+# Note arm64 is emulated on GitHub's x86 runners via QEMU, so these builds are
+# slow — minutes, not seconds. That is the trade for not maintaining a
+# self-hosted ARM runner, and it only happens on a tag.
+# =============================================================================
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  # Buildable on demand, so the pipeline can be proven without cutting a
+  # version. A manual run publishes :edge, never :latest — see below.
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      # One failing image must not cancel the other: a half-published release
+      # where the gateway exists and the AI service does not is worse to debug
+      # than two clean failures.
+      fail-fast: false
+      matrix:
+        include:
+          - name: ai-service
+            dockerfile: apps/ai-service/Dockerfile
+          - name: gateway
+            dockerfile: apps/gateway/Dockerfile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # QEMU provides the arm64 emulation; buildx drives the cross build.
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          # Provided by GitHub Actions. No PAT to create or rotate.
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # `latest` moves only on a real version tag. A manual run gets `edge`,
+      # so pressing the button cannot silently become what production pulls on
+      # its next restart.
+      - name: Work out the tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/portfolio-${{ matrix.name }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=edge,enable=${{ github.event_name == 'workflow_dispatch' }}
+            type=sha,format=long
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          target: runtime
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Without a cache every release re-installs every dependency and
+          # re-downloads the embedding models layer under emulation.
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+      - name: What was published
+        run: |
+          echo "### ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
