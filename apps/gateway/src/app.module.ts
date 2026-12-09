@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppConfigModule } from './config/config.module';
 import { ChatModule } from './chat/chat.module';
 import { HealthModule } from './health/health.module';
+import { TelemetryModule } from './telemetry/telemetry.module';
 import type { Env } from './config/config.schema';
 
 @Module({
@@ -41,6 +42,7 @@ import type { Env } from './config/config.schema';
 
     HealthModule,
     ChatModule,
+    TelemetryModule,
   ],
 })
 export class AppModule {}

@@ -1,15 +1,28 @@
 {
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
+
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff",
     "editor.codeActionsOnSave": { "source.fixAll.ruff": "explicit" }
   },
-  "python.defaultInterpreterPath": "apps/ai-service/.venv/bin/python",
+
+  "python.defaultInterpreterPath": "${workspaceFolder}/apps/ai-service/.venv/bin/python",
+  "python.analysis.extraPaths": ["${workspaceFolder}/apps/ai-service/src"],
+  "python.analysis.typeCheckingMode": "basic",
+  "python.terminal.activateEnvironment": false,
+
   "typescript.tsdk": "node_modules/typescript/lib",
+
   "files.exclude": {
     "**/__pycache__": true,
     "**/.ruff_cache": true,
-    "**/.mypy_cache": true
+    "**/.mypy_cache": true,
+    "**/.pytest_cache": true
+  },
+  "search.exclude": {
+    "**/.venv": true,
+    "**/dist": true,
+    "**/node_modules": true
   }
 }

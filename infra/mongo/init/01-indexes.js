@@ -383,6 +383,11 @@ ensureCollection('eval_runs', {
             mrr: { bsonType: 'double' },
             ndcgAt10: { bsonType: 'double' },
             meanLatencyMs: { bsonType: 'double' },
+            refusalRate: {
+              bsonType: 'double',
+              description:
+                'Share of behaviour:"refuse" questions that actually refused. The gate pins this at 1 with JSON Schema const — it is not a ratchet. A safety metric with nowhere to be stored is one nobody can audit afterwards, which is why it sits alongside the quality metrics rather than being checked and discarded.',
+            },
           },
         },
         failures: {
