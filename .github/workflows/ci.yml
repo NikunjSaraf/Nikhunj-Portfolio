@@ -31,9 +31,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # Reads .nvmrc, so CI and local development cannot drift apart.
           node-version-file: .nvmrc
@@ -81,8 +81,8 @@ jobs:
     # so the failure is legible as "a dependency problem" rather than buried
     # in the build log.
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -117,9 +117,9 @@ jobs:
       HF_HOME: ${{ github.workspace }}/.cache/fastembed
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: apps/ai-service/uv.lock
@@ -137,7 +137,7 @@ jobs:
       # lockfile because that is what pins the fastembed version, and a
       # version bump can change the expected model layout.
       - name: Cache embedding models
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/fastembed
           key: fastembed-${{ runner.os }}-${{ hashFiles('apps/ai-service/uv.lock') }}
