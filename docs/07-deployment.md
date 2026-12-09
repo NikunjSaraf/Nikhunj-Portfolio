@@ -49,8 +49,12 @@ git tag v0.1.0 && git push origin v0.1.0
 `:edge` instead, so pressing the button cannot become what production pulls on
 its next restart.
 
-Make both packages public once (GHCR packages start private, and a private
-package means the VM needs a pull token it does not otherwise need).
+Both packages are already **public**: verified by inspecting the manifest with
+no credentials in `~/.docker/config.json`, so the VM needs no pull token.
+
+Verified on GitHub's runners via a manual `workflow_dispatch` run, which
+published `:edge` and `:sha-…` and — correctly — no `:latest`. The manifest is
+`linux/arm64` as intended.
 
 ## 2. The host
 
