@@ -252,8 +252,8 @@ export function Spotlight({
             <footer className="spot-foot">
               {IS_MOCK ? (
                 <span className="spot-preview mono">
-                  <span className="spot-preview-tag">preview</span>
-                  keyword search in your browser, not the real pipeline
+                  <span className="spot-preview-tag">on-device</span>
+                  hybrid retrieval in your browser, no server
                 </span>
               ) : (
                 <span className={over ? 'spot-count spot-count-over' : 'spot-count'}>

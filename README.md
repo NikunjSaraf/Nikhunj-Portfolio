@@ -8,6 +8,21 @@ pipeline ingests from it. Change that one file and both the site and the chatbot
 
 ---
 
+## What is actually deployed
+
+**The live site has no backend.** Retrieval runs in the visitor's browser: BM25
+over the resume chunks, plus `bge-small` embeddings computed at build time by
+the Python service, fused with reciprocal rank fusion. The vectors ship with the
+bundle — 65 chunks is 98KB, far too little to justify a vector database, let
+alone a host that sleeps when idle.
+
+There is no LLM tier in that mode, because an API key cannot ship to a browser.
+Answers are curated passages or retrieved text, labelled as such.
+
+The full stack below is real, runs locally with `make up`, and is what the
+gateway and AI service are for. It is not what serves nikunjsaraf.github.io.
+See [docs/07-deployment.md](docs/07-deployment.md).
+
 ## Architecture at a glance
 
 ```

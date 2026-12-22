@@ -11,12 +11,23 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # React and its types move as one unit, majors included. Split up they
+      # are unmergeable: PR #6 bumped react-dom to 19 and left react at 18,
+      # which is an unsupported pairing, and the mismatched @types are what
+      # produced 'AnimatePresence cannot be used as a JSX component'. A React
+      # upgrade is one change or it is nothing.
+      react:
+        patterns:
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
       # Patch and minor bumps together — these are the ones that are almost
       # always safe and almost never interesting individually.
       routine:
         update-types: [minor, patch]
-    # Majors still arrive as their own PR, because those are the ones that
-    # deserve reading.
+    # Other majors still arrive as their own PR, because those are the ones
+    # that deserve reading.
 
   - package-ecosystem: github-actions
     directory: /
