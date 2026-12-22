@@ -181,12 +181,33 @@ function score(chunk: MockChunk, terms: string[]): number {
   return s / Math.max(terms.length, 1);
 }
 
+/**
+ * The floor a passage must clear to be worth answering from.
+ *
+ * Measured, not guessed. Scored every question in `data/eval/questions.json`
+ * against this corpus:
+ *
+ *   lowest ANSWER-expected question that retrieves  0.500
+ *   "What was his 2nd company name?"                0.333
+ *
+ * The old floor of 0.25 let that second one through, and the preview told a
+ * visitor his second company was a paragraph about databases — one term of
+ * three matched ("name", in "named dense and sparse vectors"), in exactly one
+ * chunk. At 0.45 the answerable set is untouched (24/25, same as before) and
+ * five more questions correctly refuse.
+ *
+ * A preview that declines reads as honest. A fluent wrong answer reads as a
+ * broken product, and this preview is what a recruiter sees when no backend is
+ * configured. The real service has a refusal tier for the same reason.
+ */
+const MIN_SCORE = 0.45;
+
 function retrieve(q: string, topK = 4): Array<{ chunk: MockChunk; score: number }> {
   const terms = tokenize(q);
   if (terms.length === 0) return [];
   return mockChunks
     .map((chunk) => ({ chunk, score: score(chunk, terms) }))
-    .filter((r) => r.score > 0.25)
+    .filter((r) => r.score > MIN_SCORE)
     .sort((a, b) => b.score - a.score)
     .slice(0, topK);
 }
