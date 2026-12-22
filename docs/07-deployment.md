@@ -1,9 +1,19 @@
 # 07 — Deployment
 
-> **Status: the pipeline is built, the host is not.** Images publish to GHCR
-> from CI. Nothing is deployed, because no server exists yet. Everything below
-> step 2 is written from the compose files and has **not** been executed end to
-> end — treat it as the plan, not a transcript.
+> **Status: not deployed, and not planned.** This runbook describes a server
+> the project decided not to have.
+>
+> The site answers questions with no backend at all. Retrieval runs in the
+> visitor's browser — BM25 plus `bge-small` embeddings computed at build time,
+> fused with RRF — because every free host either sleeps after minutes of
+> inactivity or deletes an idle database, and a portfolio is idle by nature.
+> See `apps/web/src/lib/` and the `build:vectors` script.
+>
+> What is kept below is the design, not a transcript: it was never executed
+> end to end. The reasoning still holds if a backend is ever wanted — the
+> arm64-only image decision, the DNS-before-Caddy ordering, and the
+> security-list-versus-iptables trap are all real and all still true.
+> `compose.prod.yaml` and the release workflow remain valid for it.
 
 ## The shape of it
 
