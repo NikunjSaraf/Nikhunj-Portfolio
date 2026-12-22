@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CHAT_LIMITS, type AnswerTier, type Citation } from '@portfolio/contracts';
 import { IS_MOCK, newSessionId, sendMessage } from '@/lib/chatClient';
-import { SUGGESTED_QUESTIONS } from '@/lib/mockChat';
+import { SUGGESTED_QUESTIONS, warmRetrieval } from '@/lib/mockChat';
 import { lensById, type LensId } from '@/lib/lens';
 import { cardById } from '@/lib/catalog';
 import { profile } from '@/lib/resume';
@@ -113,6 +113,14 @@ export function Spotlight({
       behavior: 'smooth',
     });
   }, [turns]);
+
+  // Start fetching the embedding model the moment the panel opens, not when
+  // the first question is submitted. A visitor takes a few seconds to read
+  // the suggestions and type, and that is the budget we have. If it is not
+  // ready in time, BM25 answers instead — nothing waits on this.
+  useEffect(() => {
+    if (open && IS_MOCK) void warmRetrieval();
+  }, [open]);
 
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 80);
