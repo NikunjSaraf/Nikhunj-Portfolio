@@ -15,7 +15,7 @@ from portfolio_ai.embedding import QUERY_PREFIX, embed_passages
 from portfolio_ai.export_web import embed_text_for
 
 
-def test_curated_chunks_embed_the_question_only():
+def test_curated_chunks_embed_the_question_only() -> None:
     """
     A curated entry is found by matching question to question.
 
@@ -32,7 +32,7 @@ def test_curated_chunks_embed_the_question_only():
     assert embed_text_for(chunk) == "What do you do?"
 
 
-def test_plain_passages_embed_title_and_body():
+def test_plain_passages_embed_title_and_body() -> None:
     chunk = {
         "title": "Skills — Databases",
         "text": "Skills — Databases\nSQL Server, Postgres.",
@@ -41,7 +41,7 @@ def test_plain_passages_embed_title_and_body():
     assert embed_text_for(chunk) == chunk["text"]
 
 
-def test_query_prefix_is_not_applied_to_passages():
+def test_query_prefix_is_not_applied_to_passages() -> None:
     """
     bge wants the prefix on queries and NOT on stored passages. The browser
     applies it to the question; if it were baked in here as well it would be
@@ -50,8 +50,7 @@ def test_query_prefix_is_not_applied_to_passages():
     assert QUERY_PREFIX not in embed_text_for({"title": "t", "text": "t\nbody", "isCurated": False})
 
 
-@pytest.mark.slow
-def test_vectors_are_normalised_384d():
+def test_vectors_are_normalised_384d() -> None:
     """
     The browser treats cosine as a plain dot product, which is only valid if
     both sides are L2-normalised. It also indexes a flat Float32Array by
@@ -63,7 +62,7 @@ def test_vectors_are_normalised_384d():
         assert abs(sum(x * x for x in v) ** 0.5 - 1.0) < 1e-5
 
 
-def test_generated_module_matches_the_chunks_it_claims():
+def test_generated_module_matches_the_chunks_it_claims() -> None:
     """
     VECTOR_IDS is how the browser maps a chunk to its row. If chunks.ts gains
     or reorders an entry without the vectors being rebuilt, the browser would
