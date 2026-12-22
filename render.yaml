@@ -1,0 +1,76 @@
+# =============================================================================
+# Render blueprint — the two stateless services.
+#
+# WHY RENDER BUILDS INSTEAD OF PULLING
+# The GHCR images that release.yml publishes are linux/arm64 only, built for
+# an Oracle Ampere box. Render runs x86, so pulling them gives
+# "exec format error". Render builds from these Dockerfiles on its own x86
+# machines instead, which also means no registry credentials to manage.
+#
+# WHAT IS NOT HERE
+# mongo and qdrant. Free Render services cannot attach a persistent disk, and
+# a database without durable storage is not a database. They live in MongoDB
+# Atlas (M0) and Qdrant Cloud instead, both free. That split follows ADR-0005
+# anyway: Mongo is the system of record, Qdrant a derived index.
+#
+# INGEST
+# Free Render has no shell and no one-off jobs, so ingest cannot run here.
+# Run it from your laptop against the same Atlas and Qdrant Cloud instances —
+# they are reachable from anywhere, which is the point. See docs/07-deployment.md.
+# =============================================================================
+services:
+  - type: web
+    name: portfolio-ai-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/ai-service/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      # Set in the Render dashboard, never here. sync:false means Render keeps
+      # the value you typed and does not expect it in this file.
+      - key: MONGODB_URI
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: INTERNAL_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      # The models are baked into the image at /models. Pointing HF_HOME
+      # anywhere else makes fastembed download them again on every cold start.
+      - key: HF_HOME
+        value: /models
+
+  - type: web
+    name: portfolio-gateway
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/gateway/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: GATEWAY_PORT
+        value: 10000
+      - key: APP_ENV
+        value: production
+      - key: CORS_ORIGINS
+        value: https://nikunjsaraf.github.io
+      # Paste the AI service's own https://…onrender.com URL here, in the
+      # dashboard. Render's fromService gives host:port with no scheme, and
+      # the gateway's config validates this as a URL, so it would be rejected.
+      - key: AI_SERVICE_URL
+        sync: false
+      # Must match the value given to the AI service, or every call is 401.
+      - key: INTERNAL_API_KEY
+        sync: false
+      - key: MONGODB_URI
+        sync: false

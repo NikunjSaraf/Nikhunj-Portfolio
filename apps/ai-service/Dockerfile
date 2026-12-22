@@ -53,6 +53,20 @@ COPY --from=deps /app/.venv /app/.venv
 COPY apps/ai-service/pyproject.toml apps/ai-service/uv.lock ./
 COPY apps/ai-service/src ./src
 
+# Bake the embedding models into the image.
+#
+# fastembed downloads on first use, into HF_HOME. On a host with a persistent
+# disk that is a one-off cost. On a free container platform there IS no disk,
+# so every cold start re-downloads ~87MB from Hugging Face before the service
+# can answer anything — and a cold start is exactly when someone is waiting.
+#
+# It also removes a runtime dependency on huggingface.co being reachable and
+# up, which is not a thing an answer should depend on.
+RUN python -c "\
+from fastembed import TextEmbedding, SparseTextEmbedding; \
+TextEmbedding(model_name='BAAI/bge-small-en-v1.5', cache_dir='/models'); \
+SparseTextEmbedding(model_name='Qdrant/bm25', cache_dir='/models')"
+
 # Non-root. /models must be writable so the embedding model can be cached.
 RUN useradd --create-home --uid 10001 appuser \
  && mkdir -p /models \
@@ -60,5 +74,8 @@ RUN useradd --create-home --uid 10001 appuser \
 USER appuser
 
 EXPOSE 8000
-CMD ["uvicorn", "portfolio_ai.main:app", "--host", "0.0.0.0", "--port", "8000", \
-     "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# Shell form on purpose, so ${PORT} expands. Container platforms (Render,
+# Fly, Cloud Run) assign a port and expect the process to bind to it; compose
+# and the VM set nothing and get 8000, as before.
+CMD uvicorn portfolio_ai.main:app --host 0.0.0.0 --port ${PORT:-8000} \
+    --workers 1 --proxy-headers --forwarded-allow-ips '*'

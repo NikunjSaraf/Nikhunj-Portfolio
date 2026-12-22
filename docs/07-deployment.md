@@ -136,6 +136,69 @@ is not exercising any of this** until the variable exists.
 Set it only once `/api/chat` actually answers. Pointing the site at a dead
 domain replaces a working mock with real network errors.
 
+## Alternative: Render + managed databases (no card)
+
+Oracle's signup rejects some cards at the address check, which is a hard stop
+rather than something to debug. This path needs no card at all, at the cost of
+cold starts.
+
+### The split
+
+```
+MongoDB Atlas M0    free    system of record
+Qdrant Cloud        free    derived index
+Render (free)       free    gateway + ai-service, both stateless
+```
+
+Free Render services **cannot attach a persistent disk**, so the databases
+cannot live there — that is what forces the split, and it happens to match
+ADR-0005.
+
+### Order matters
+
+Create the databases **first**. Both services need their connection strings at
+boot, and the gateway validates them, so a service created before them just
+fails to start.
+
+1. **Atlas M0** — create a free cluster, a database user, and allow access from
+   anywhere (`0.0.0.0/0`). Render's free tier has no static outbound IP to
+   allowlist. Copy the `mongodb+srv://…` string.
+2. **Qdrant Cloud** — create a free cluster. Copy the URL and the API key.
+3. **Render** → New → Blueprint, point it at this repo. It reads `render.yaml`
+   and creates both services.
+4. Fill the secrets it asks for. `INTERNAL_API_KEY` must be **identical** on
+   both services or every call between them is a 401.
+5. Once the AI service is live, copy its `https://….onrender.com` URL into the
+   gateway's `AI_SERVICE_URL`.
+
+### Ingest runs from your laptop
+
+Free Render has no shell and no one-off jobs, so there is nowhere to run it.
+It does not matter: Atlas and Qdrant Cloud are reachable from anywhere, so
+point a local ingest at them.
+
+```
+MONGODB_URI='mongodb+srv://…' QDRANT_URL='https://…' QDRANT_API_KEY='…' \
+  uv run ingest
+```
+
+Run it from `apps/ai-service`. The data lands in the same cloud databases the
+deployed services read.
+
+### What this costs you
+
+**Cold starts.** Free services sleep after 15 minutes idle. The embedding
+models are baked into the image now, so a wake is a process start rather than
+an 87MB download — but the first question after a quiet spell is still slow.
+
+**Headroom.** The AI service needs roughly 450MB, of which 316MB is the two
+embedding models (measured). The free instance cap is 512MB. It fits, without
+much room.
+
+**Quota.** 750 instance-hours a month across the account. Two services running
+continuously would need about 1,460, so the sleep is not optional here — it is
+what keeps you inside the allowance.
+
 ## Known gaps
 
 - **The answer cache is not invalidated on re-ingest.** `ANSWER_CACHE_TTL_SECONDS`
