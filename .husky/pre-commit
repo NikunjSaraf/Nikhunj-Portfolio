@@ -1,0 +1,9 @@
+# Run the formatters over staged files only.
+#
+# This hook was missing: husky and lint-staged were both installed and
+# configured, but .husky/ held nothing but husky's own internals, so nothing
+# ran on commit. The config in package.json had never executed.
+#
+# The cost of that showed up in CI — a JSON file edited by a script went in
+# unformatted and failed `format:check` on the runner instead of locally.
+npx lint-staged
