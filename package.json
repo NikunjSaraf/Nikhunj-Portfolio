@@ -26,7 +26,9 @@
     "test": "npm run test --workspaces --if-present",
     "prepare": "husky || true",
     "validate:content": "node scripts/validate-content.mjs",
-    "validate:eval": "node scripts/validate-eval.mjs"
+    "validate:eval": "node scripts/validate-eval.mjs",
+    "build:vectors": "tsx scripts/build-vectors.mjs",
+    "tune:thresholds": "tsx scripts/tune-thresholds.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
@@ -37,6 +39,7 @@
     "husky": "9.1.7",
     "lint-staged": "15.4.3",
     "prettier": "3.4.2",
+    "tsx": "^4.23.16",
     "typescript": "5.7.3"
   },
   "lint-staged": {
