@@ -24,9 +24,9 @@ const TOKEN_MS = 16;
 
 function streamMock(message: string, handlers: StreamHandlers, signal: AbortSignal): void {
   // Retrieval latency, so the "searching" state is visible rather than a flash.
-  const thinking = window.setTimeout(() => {
+  const thinking = window.setTimeout(async () => {
     if (signal.aborted) return;
-    const result = answer(message);
+    const result = await answer(message);
     handlers.onSources?.({ tier: result.tier, citations: result.citations });
 
     // Stream by word, keeping the whitespace, as a real tokeniser would.

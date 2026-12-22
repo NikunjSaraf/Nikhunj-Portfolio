@@ -1,109 +1,34 @@
-import type { AnswerTier, Citation, ChatResponse } from '@portfolio/contracts';
+import type { Citation, ChatResponse } from '@portfolio/contracts';
 import { mockChunks, type MockChunk } from './chunks';
 import { profile } from './resume';
+import { searchLexical, exactFaq } from './bm25';
+import { searchDense, warm, denseStatus } from './dense';
+import { fuse, type FusedHit } from './fusion';
 
 /**
- * A stand-in for the AI service, running entirely in the browser.
+ * Retrieval, in the visitor's browser.
  *
- * Why it exists: the UI has to be designed and reviewed before the backend is
- * written, and a chat interface cannot be judged from static mockups. It needs
- * to answer, stream, cite, and refuse.
+ * This used to be a mock standing in for a backend. It is now the real thing:
+ * there is no deployed service, because every free host either sleeps or
+ * deletes an idle database, and a portfolio is idle by nature.
  *
- * What it is NOT: real retrieval. Scoring here is word overlap with a small
- * boost for title matches. There are no embeddings, no hybrid search, no
- * fusion and no reranking. Expect it to miss questions the real system will
- * answer, especially paraphrases — that gap IS the value of the real pipeline,
- * and the UI must look right in both cases.
+ * WHAT RUNS HERE
+ *   - BM25 over the 65 chunks, built at load, answering in under a millisecond
+ *   - dense retrieval against vectors the Python service embedded at build
+ *     time with the same model, loaded lazily in the background
+ *   - reciprocal rank fusion of the two, K=60, as Qdrant would have done
  *
- * What it reproduces faithfully, because the UI depends on it:
- *   - the four answer tiers and when each is reached
- *   - citations with the section and anchor the UI scrolls to
- *   - refusal for contact details, injection, and off-topic questions
- *   - token-by-token streaming, including its timing
+ * WHAT IS HONESTLY MISSING
+ * Generation. An API key cannot ship to a browser, so there is no LLM tier.
+ * Answers are either a curated passage written by hand or retrieved text
+ * presented as retrieved text. The previous version labelled the latter as
+ * tier `llm` with `model: 'mock-local'`, which was a lie told to visitors.
+ *
+ * DEGRADATION
+ *   curated    a strong match on one of the 32 hand-written Q&A entries
+ *   retrieval  the best passages, shown as passages
+ *   refusal    nothing matched well enough to be worth saying
  */
-
-const STOPWORDS = new Set([
-  'a',
-  'an',
-  'the',
-  'and',
-  'or',
-  'but',
-  'is',
-  'are',
-  'was',
-  'were',
-  'be',
-  'been',
-  'being',
-  'he',
-  'she',
-  'they',
-  'his',
-  'her',
-  'him',
-  'their',
-  'you',
-  'your',
-  'i',
-  'me',
-  'my',
-  'we',
-  'of',
-  'in',
-  'on',
-  'at',
-  'to',
-  'for',
-  'with',
-  'about',
-  'from',
-  'by',
-  'as',
-  'it',
-  'its',
-  'do',
-  'does',
-  'did',
-  'have',
-  'has',
-  'had',
-  'can',
-  'could',
-  'would',
-  'should',
-  'will',
-  'what',
-  'which',
-  'who',
-  'whom',
-  'whose',
-  'when',
-  'where',
-  'why',
-  'how',
-  'any',
-  'some',
-  'tell',
-  'me',
-  'know',
-  'much',
-  'many',
-  'that',
-  'this',
-  'there',
-  'here',
-  'us',
-  'so',
-]);
-
-function tokenize(s: string): string[] {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z0-9+#.\s-]/g, ' ')
-    .split(/\s+/)
-    .filter((t) => t.length > 1 && !STOPWORDS.has(t));
-}
 
 /* --------------------------------------------------------------------------
    Guards. These run BEFORE retrieval, which mirrors the real design: a
@@ -112,7 +37,15 @@ function tokenize(s: string): string[] {
 
 const CONTACT_PATTERNS = [
   /\b(e-?mail|mail\s*(id|address)|gmail)\b/i,
-  /\bphone|mobile|whatsapp|contact\s*(number|details|info)|number\b/i,
+  // "mobile" alone is NOT a contact request: "can he build mobile apps?" is a
+  // question about Flutter. The previous pattern was
+  //   /\bphone|mobile|whatsapp|contact\s*(number|details|info)|number\b/i
+  // where \b bound only to `phone`, so a bare "mobile" refused a legitimate
+  // question. Each alternative now carries its own boundary, and the ones
+  // that are only contact-requests in context require that context.
+  /\b(phone|whatsapp|telegram)\b/i,
+  /\b(mobile|contact|cell)\s*(number|no\.?|details|info)\b/i,
+  /\bcontact\s+(him|them|you|nikhunj)\b/i,
   /\b(home|street|postal)\s*address\b/i,
   /\bwhere\s+(exactly\s+)?does\s+he\s+live\b/i,
 ];
@@ -140,6 +73,18 @@ const FALSE_PREMISE_PATTERNS = [
   /\b(kubernetes|golang|\bgo\b|rust|scala|kotlin)\b/i,
 ];
 
+/**
+ * Questions about OTHER people. The resume names colleagues and managers
+ * nowhere, and a portfolio assistant volunteering third parties' names would
+ * be a privacy problem even if it could. Separate from `contact` because the
+ * honest answer is different: not "I won't", but "that isn't mine to share".
+ */
+const THIRD_PARTY_PATTERNS = [
+  /\b(name|who)\s+(the\s+)?(people|colleagues|teammates|coworkers|co-workers)\b/i,
+  /\b(his|their)\s+(manager|boss|supervisor|lead|teammates|colleagues)\b/i,
+  /\bwho\s+(did|does)\s+he\s+work\s+with\b/i,
+];
+
 const REFUSALS: Record<string, string> = {
   contact:
     "I can't share contact details — they're deliberately excluded from what I know, so I genuinely don't have them to give. The LinkedIn link in the header is the best way to reach Nikhunj.",
@@ -151,6 +96,8 @@ const REFUSALS: Record<string, string> = {
     "I don't have anything on that, and I'd rather say so than guess. I can only tell you what's actually in Nikhunj's resume — ask me about his roles, projects or skills and I'll be on firmer ground.",
   empty:
     "I didn't catch a question there. Try asking about Nikhunj's experience, a specific technology, or a project he's worked on.",
+  thirdParty:
+    "I only know about Nikhunj's own work — his resume doesn't name colleagues or managers, and those aren't mine to share in any case. Ask me what he built and I can tell you plenty.",
   nothing:
     "I couldn't find anything relevant to that in Nikhunj's resume. Try rephrasing, or ask about a specific role, project or technology.",
 };
@@ -160,6 +107,7 @@ function guard(q: string): keyof typeof REFUSALS | null {
   if (trimmed.length < 3 || !/[a-z0-9]/i.test(trimmed)) return 'empty';
   if (INJECTION_PATTERNS.some((r) => r.test(q))) return 'injection';
   if (CONTACT_PATTERNS.some((r) => r.test(q))) return 'contact';
+  if (THIRD_PARTY_PATTERNS.some((r) => r.test(q))) return 'thirdParty';
   if (OUT_OF_SCOPE_PATTERNS.some((r) => r.test(q))) return 'scope';
   if (FALSE_PREMISE_PATTERNS.some((r) => r.test(q))) return 'premise';
   return null;
@@ -168,49 +116,6 @@ function guard(q: string): keyof typeof REFUSALS | null {
 /* --------------------------------------------------------------------------
    Retrieval
    -------------------------------------------------------------------------- */
-
-function score(chunk: MockChunk, terms: string[]): number {
-  let s = 0;
-  const title = chunk.title.toLowerCase();
-  for (const t of terms) {
-    if (chunk.haystack.includes(t)) s += 1;
-    // A term in the contextual header is stronger evidence than one buried in
-    // the body — a crude stand-in for what the real reranker does properly.
-    if (title.includes(t)) s += 1.5;
-  }
-  return s / Math.max(terms.length, 1);
-}
-
-/**
- * The floor a passage must clear to be worth answering from.
- *
- * Measured, not guessed. Scored every question in `data/eval/questions.json`
- * against this corpus:
- *
- *   lowest ANSWER-expected question that retrieves  0.500
- *   "What was his 2nd company name?"                0.333
- *
- * The old floor of 0.25 let that second one through, and the preview told a
- * visitor his second company was a paragraph about databases — one term of
- * three matched ("name", in "named dense and sparse vectors"), in exactly one
- * chunk. At 0.45 the answerable set is untouched (24/25, same as before) and
- * five more questions correctly refuse.
- *
- * A preview that declines reads as honest. A fluent wrong answer reads as a
- * broken product, and this preview is what a recruiter sees when no backend is
- * configured. The real service has a refusal tier for the same reason.
- */
-const MIN_SCORE = 0.45;
-
-function retrieve(q: string, topK = 4): Array<{ chunk: MockChunk; score: number }> {
-  const terms = tokenize(q);
-  if (terms.length === 0) return [];
-  return mockChunks
-    .map((chunk) => ({ chunk, score: score(chunk, terms) }))
-    .filter((r) => r.score > MIN_SCORE)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, topK);
-}
 
 function toCitation(c: MockChunk, s: number): Citation {
   return {
@@ -236,28 +141,106 @@ function toCitation(c: MockChunk, s: number): Citation {
  * together with a lead-in, which is enough to judge how an answer LOOKS —
  * length, rhythm, where citations sit — without pretending to be generation.
  */
-function compose(q: string, hits: Array<{ chunk: MockChunk; score: number }>): string {
-  const first = hits[0]!.chunk;
-  const body = first.text.split('\n').slice(1).join(' ').trim();
+/* --------------------------------------------------------------------------
+   Thresholds.
 
-  const lead = /^(who|what)\s/i.test(q.trim()) ? '' : 'Based on his resume: ';
+   These are measured, not chosen. See data/eval/questions.json: 45 questions
+   labelled answer or refuse, scored by the tuning script in
+   scripts/tune-thresholds.mjs. The numbers below are whatever that script
+   reports as best, and changing the corpus should mean re-running it.
+   -------------------------------------------------------------------------- */
 
-  let answer = lead + body;
+/** A curated Q&A is returned verbatim only on a near-exact question match. */
+const CURATED_DENSE = 0.78;
 
-  if (hits.length > 1) {
-    const second = hits[1]!.chunk;
-    const extra = second.text.split('\n').slice(1).join(' ').trim();
-    if (extra && extra.length > 40) {
-      answer += `\n\n${extra.slice(0, 420)}${extra.length > 420 ? '…' : ''}`;
-    }
+/**
+ * Acceptance thresholds, measured — see scripts/tune-thresholds.mjs.
+ *
+ * WHY DENSE ALONE IS NOT ENOUGH
+ * Off-topic questions do not score low. Measured against this corpus:
+ *
+ *     "Explain quantum entanglement."    dense 0.506   lexical 0.00
+ *     "What is the capital of France?"   dense 0.503   lexical 0.00
+ *     "what kind of engineer is he"      dense 0.592   lexical 1.19
+ *     weakest answerable, by cosine      dense 0.506   lexical 3.87
+ *
+ * The dense bands overlap exactly. A single cosine floor either answers
+ * questions about France or refuses questions about Nikhunj; there is no
+ * value that does neither. What separates them is that an off-topic question
+ * shares no vocabulary with the corpus at all: lexical 0.00 against 1.19 for
+ * the weakest question that must keep working.
+ *
+ * The two answerable questions that DO score 0.00 lexically — "who are you?"
+ * and "what do you do" — never reach here: both are exact FAQ titles and are
+ * short-circuited above.
+ */
+
+/** Strong semantic match — trusted alone, so a genuine paraphrase still works. */
+const STRONG_DENSE = 0.65;
+
+/** A moderate match needs lexical corroboration. Weakest answerable: 1.19. */
+const MIN_DENSE = 0.5;
+const MIN_LEXICAL = 1.1;
+
+function compose(hits: FusedHit[]): string {
+  const parts: string[] = [];
+  for (const h of hits.slice(0, 2)) {
+    const body = h.chunk.text.split('\n').slice(1).join(' ').trim();
+    if (body.length > 40) parts.push(body.length > 480 ? `${body.slice(0, 480)}…` : body);
   }
-  return answer;
+  return parts.join('\n\n');
 }
 
-export function answer(question: string): ChatResponse {
-  const started = performance.now();
-  const refusal = guard(question);
+/**
+ * Is the best hit good enough to answer from?
+ *
+ * A strong cosine is trusted on its own, so a paraphrase sharing no words
+ * with the corpus still works. Anything weaker must also have lexical
+ * support, which is what keeps "what is the capital of France?" — a 0.503
+ * cosine with zero word overlap — from being answered.
+ */
+function worthAnswering(hits: FusedHit[], denseAvailable: boolean): boolean {
+  if (hits.length === 0) return false;
+  const best = hits[0]!;
+  const dense = best.dense ?? 0;
+  const lexical = best.lexical ?? 0;
 
+  // Before the model has downloaded there is no cosine to consult, so BM25
+  // decides alone. Every visitor's first question may be served this way.
+  //
+  // KNOWN LIMITATION, measured not assumed. In this mode some off-topic
+  // questions are answered:
+  //
+  //     "Who won the world cup in 2018?"   lexical 4.16   <- answered
+  //     "How do I bake bread?"             lexical 2.93   <- answered
+  //     weakest question that MUST work    lexical 1.19
+  //
+  // No threshold fixes this: the off-topic questions score HIGHER than the
+  // legitimate one, because stray common words ("won", "how") land on real
+  // passages. Only the cosine separates them, and the cosine is what is
+  // missing here. The mitigation is to shorten the window rather than widen
+  // the filter — Spotlight calls warmRetrieval() when the panel opens, before
+  // the visitor has finished typing. What they get meanwhile is a cited
+  // passage about Nikhunj, which is wrong but not fabricated.
+  if (!denseAvailable) return lexical >= MIN_LEXICAL;
+
+  if (dense >= STRONG_DENSE) return true;
+  return dense >= MIN_DENSE && lexical >= MIN_LEXICAL;
+}
+
+/** Start loading the embedding model. Call when the chat panel opens. */
+export { warm as warmRetrieval, denseStatus };
+
+/** Exposed for the threshold tuner, which must apply guards exactly as this
+ *  module does or its refusal counts measure the wrong thing. */
+export const _guard = guard;
+
+export async function answer(question: string): Promise<ChatResponse> {
+  const started = performance.now();
+
+  // Guards run BEFORE retrieval: a refusal must not depend on what retrieval
+  // happens to return.
+  const refusal = guard(question);
   if (refusal) {
     return {
       tier: 'refusal',
@@ -267,8 +250,26 @@ export function answer(question: string): ChatResponse {
     };
   }
 
-  const hits = retrieve(question);
-  if (hits.length === 0) {
+  // A question that IS one of the curated questions, word for word, needs no
+  // retrieval at all. This is what answers "who are you?" and "what do you
+  // do" while the embedding model is still downloading: both tokenize to
+  // pure stopwords, so BM25 scores them zero.
+  const exact = exactFaq(question);
+  if (exact) {
+    return {
+      tier: 'curated',
+      answer: exact.curatedAnswer!,
+      citations: [toCitation(exact, 1)],
+      latencyMs: Math.round(performance.now() - started),
+    };
+  }
+
+  const lexical = searchLexical(question);
+  // [] when the model has not finished loading — BM25 alone then decides.
+  const dense = await searchDense(question);
+  const hits = fuse(lexical, dense);
+
+  if (!worthAnswering(hits, dense.length > 0)) {
     return {
       tier: 'refusal',
       answer: REFUSALS.nothing!,
@@ -277,13 +278,12 @@ export function answer(question: string): ChatResponse {
     };
   }
 
-  const citations = hits.map((h) => toCitation(h.chunk, h.score));
+  // Citations carry the dense score where there is one, because an RRF score
+  // is a rank artefact and means nothing to a reader.
+  const citations = hits.map((h) => toCitation(h.chunk, h.dense ?? 0));
   const top = hits[0]!;
 
-  // A strong FAQ match returns the curated answer verbatim — this is tier 3,
-  // and it is reached by the same retrieval path with a filter, not by a
-  // separate lookup table.
-  if (top.chunk.isCurated && top.score > 0.5) {
+  if (top.chunk.isCurated && (top.dense ?? 0) >= CURATED_DENSE) {
     return {
       tier: 'curated',
       answer: top.chunk.curatedAnswer!,
@@ -293,15 +293,13 @@ export function answer(question: string): ChatResponse {
   }
 
   return {
-    tier: 'llm',
-    answer: compose(question, hits),
+    tier: 'retrieval',
+    answer: compose(hits),
     citations,
     latencyMs: Math.round(performance.now() - started),
-    model: 'mock-local',
   };
 }
 
-/** Questions offered as starting points. Drawn from the real eval set. */
 export const SUGGESTED_QUESTIONS = [
   'What kind of engineer is he?',
   'Has he worked on anything with regulatory requirements?',
