@@ -20,14 +20,7 @@ export type SkillCategory =
   | 'soft-skill';
 export type ProjectStatus = 'active' | 'shipped' | 'archived' | 'prototype';
 export type LinkKind =
-  | 'repo'
-  | 'live'
-  | 'docs'
-  | 'article'
-  | 'paper'
-  | 'video'
-  | 'social'
-  | 'other';
+  'repo' | 'live' | 'docs' | 'article' | 'paper' | 'video' | 'social' | 'other';
 
 export interface ResumeLink {
   label: string;

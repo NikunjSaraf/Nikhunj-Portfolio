@@ -9,8 +9,7 @@ import { rails } from '@/lib/catalog';
  * way back up beats making them scroll it all again.
  */
 type OutroLink =
-  | { label: string; href: string; external?: boolean }
-  | { label: string; ask: string };
+  { label: string; href: string; external?: boolean } | { label: string; ask: string };
 
 export function Outro({ onAsk }: { onAsk: (q: string) => void }) {
   const year = new Date().getFullYear();
