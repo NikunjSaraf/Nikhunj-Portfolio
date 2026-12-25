@@ -18,7 +18,7 @@
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
-    "typescript": "^5.7.3"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.3",
